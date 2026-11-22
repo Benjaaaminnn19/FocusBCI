@@ -1,0 +1,112 @@
+# ---------------------------------------------------------------------------
+# FocusBCI .gitignore
+# Principle: code and documentation are tracked; personal, experimental,
+# sensitive, generated or heavy artifacts are NOT.
+# Directory rules for artifacts are anchored to the repo root ("/name/") so
+# that future source folders (e.g. src/vision/models/) are never ignored.
+# ---------------------------------------------------------------------------
+
+# --- Python environment & bytecode -----------------------------------------
+.venv/
+/venv/
+/env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+/build/
+/dist/
+
+# --- Tooling caches ----------------------------------------------------------
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# --- macOS / editors ---------------------------------------------------------
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# --- Local / sensitive configuration (never commit secrets) -----------------
+.env
+.env.*
+!.env.example
+.envrc
+*.local.json
+*.local.yaml
+*.local.yml
+*.local.toml
+config.local.*
+/secrets/
+*.pem
+*.key
+*.p12
+*credentials*.json
+service-account*.json
+id_rsa*
+id_ed25519*
+.claude/settings.local.json
+
+# --- Temporary files & logs --------------------------------------------------
+/tmp/
+/temp/
+*.tmp
+*.bak
+/logs/
+*.log
+
+# --- Experimental data (private by default) ---------------------------------
+# Everything under data/ is ignored; only the folder skeleton (.gitkeep) is
+# tracked. Participant / session data must never be committed. Any frame,
+# capture or recording a future phase saves must go under data/.
+data/**
+!data/**/
+!data/**/.gitkeep
+
+# Raw arrays and biosignal recordings, wherever they appear.
+*.npy
+*.npz
+*.edf
+*.bdf
+*.fif
+*.xdf
+
+# --- Camera recordings & captures -------------------------------------------
+/recordings/
+/captures/
+/snapshots/
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.m4v
+*.webm
+*.h264
+*.h265
+
+# --- Models: downloaded or generated weights --------------------------------
+/models/
+/weights/
+/checkpoints/
+*.pt
+*.pth
+*.onnx
+*.ckpt
+*.safetensors
+*.h5
+*.tflite
+*.gguf
+*.pkl
+*.joblib
+*.mlmodel
+*.mlmodelc/
+*.mlpackage/
+*.weights

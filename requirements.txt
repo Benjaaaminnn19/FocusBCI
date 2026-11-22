@@ -1,0 +1,12 @@
+# FocusBCI — Phase 1 runtime dependencies (camera only).
+# Versions pinned to the set installed and unit-tested on macOS 27 / Apple
+# Silicon (arm64) with Python 3.12. Live camera capture with these versions
+# is pending confirmation on the target Mac (see README.md, Current Limitations).
+# Add new dependencies only when a phase requires them.
+
+# Camera capture (AVFoundation backend) + GUI window (Cocoa backend).
+# Use the full package, not opencv-python-headless: Phase 1 needs cv2.imshow.
+opencv-python==5.1.0.95
+
+# Installed automatically by opencv-python; pinned for reproducibility.
+numpy==2.5.5

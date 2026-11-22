@@ -1,0 +1,458 @@
+# FocusBCI Ideas Backlog
+
+The permanent research catalogue of FocusBCI. Every idea the project considers, from the original core track to topics not yet imagined, is registered here with a unique identifier and moves through the same lifecycle. The catalogue has no preset size: it grows one entry at a time.
+
+Last updated: 2026-11-22
+
+Registering an idea here is **not** permission to implement it, and investigating an idea does **not** make it scientifically possible. Each entry separates what is implemented, what is demonstrated by external evidence, what is a testable hypothesis and what is speculative.
+
+Related documents:
+
+- `CLAUDE.md`: permanent working rules, canonical evidence labels, verification levels and roadmap.
+- `RESEARCH_PLAN.md`: research question and pilot design for the core track (IDEA-000).
+- `README.md`: project overview, installation and how to run the current code.
+
+## Contents
+
+1. [How to use this catalogue](#1-how-to-use-this-catalogue)
+2. [Index](#2-index)
+3. [Entry template](#3-entry-template)
+4. [Entries](#4-entries)
+   - [IDEA-000: Voluntary Targeted Attention Interface](#idea-000-voluntary-targeted-attention-interface)
+   - [IDEA-001: Visual Perception & Neuroplasticity](#idea-001-visual-perception--neuroplasticity)
+   - [IDEA-002: AI-Assisted Cognitive Augmentation](#idea-002-ai-assisted-cognitive-augmentation)
+5. [References and further reading](#5-references-and-further-reading)
+
+---
+
+## 1. How to use this catalogue
+
+### 1.1 Evidence labels
+
+Every claim about capabilities, evidence or results in an entry carries one of these labels. The canonical definitions live in `CLAUDE.md`; they are repeated here and must stay identical.
+
+| Label | Meaning |
+|---|---|
+| IMPLEMENTED | Exists in this repository's code and has been tested here. Always state how it was tested and the verification level reached. |
+| DEMONSTRATED | Established by peer-reviewed external evidence, not by this project. |
+| HYPOTHESIS | A testable, falsifiable claim not yet tested by this project. |
+| SPECULATIVE | A long-term concept without a current evidence base or a clear technological path. |
+
+A DEMONSTRATED label needs a peer-reviewed source that has been checked (listed in section 5); without one, use HYPOTHESIS or SPECULATIVE. Evidence that something works elsewhere does not show that it works in FocusBCI. Research areas that are only named, not yet reviewed, are marked "to be reviewed at step 2" and are not evidence.
+
+Verification levels (for a phase, and for anything IMPLEMENTED): (1) code written, (2) automated tests passed, (3) device/hardware verified, (4) observed and confirmed by the user. Levels are never skipped or merged; an entry always reports the highest level actually reached.
+
+DEMONSTRATED and VALIDATED are different things. DEMONSTRATED refers to external, peer-reviewed evidence. VALIDATED (a status, below) means this project's own measured results supported an idea's stated hypotheses under the tested conditions, which is a much weaker and more local result and not proof of general scientific validity.
+
+### 1.2 Idea lifecycle (the owner's 8 steps)
+
+Every idea, including ideas proposed by an AI session, follows these steps in order. A step may be closed as "not applicable" only with a written reason (for example, step 5 for a purely engineering idea). The "typical status" column follows the status guidance in `CLAUDE.md`.
+
+| Step | Name | What is recorded in the entry | Typical status |
+|---|---|---|---|
+| 1 | Register the idea | Entry created from the template; row added to the index | PROPOSED |
+| 2 | Analyse scientific background | Evidence summary with labels; checked references | RESEARCHING |
+| 3 | Analyse technological feasibility | Known feasibility, technological dependencies, risks | RESEARCHING |
+| 4 | Define testable hypotheses | Hypotheses naming the measurable variables, the conditions compared, the prediction and the falsification criterion | RESEARCHING |
+| 5 | Design an experiment, when applicable | Protocol, measures, analysis and success criteria fixed before data collection; informed consent and appropriate ethics review in place if people are involved | RESEARCHING |
+| 6 | Independent prototype | Code under `experiments/` (for example one folder per idea ID), not imported by `src/` | EXPERIMENTAL |
+| 7 | Tests and measurement of results | Real results only, with method, conditions and limitations | EXPERIMENTAL, then VALIDATED or REJECTED |
+| 8 | Integration into the system, only if justified | Written justification; integration under `src/` with automated tests and updated documentation | INTEGRATED |
+
+### 1.3 Statuses
+
+| Status | Meaning | Entry criteria | Exit criteria |
+|---|---|---|---|
+| PROPOSED | Registered (step 1) only; not yet analysed. | Step 1 done: entry created from the template with ID, name, description, motivation, the proposer's cautions and a status-history line. | To RESEARCHING when work on step 2 or 3 starts and is recorded in the entry. To REJECTED if a first review finds it unsafe or out of scope. |
+| RESEARCHING | Background, feasibility, hypotheses or experiment design in progress (steps 2 to 5). | Step 2 or 3 started; findings recorded with evidence labels. | To EXPERIMENTAL when steps 2 to 4 are complete (at least one falsifiable hypothesis), step 5 is complete or closed as not applicable with a reason, and the user approves building the prototype or running the experiment. To REJECTED if the analysis shows it is infeasible, unsafe or out of scope. An idea may stay RESEARCHING as long as needed. |
+| EXPERIMENTAL | An independent prototype or experiment is being built, run or measured (steps 6 and 7). | Steps 2 to 5 recorded; user approval recorded; step 6 started under `experiments/`. | To VALIDATED when step 7 is complete and the success criteria fixed in advance were met with real measurements. To REJECTED when hypotheses are falsified, criteria are not met or risks prove unacceptable. Back to RESEARCHING if the design needs to be reworked. |
+| VALIDATED | This project's measured results support the stated hypotheses under the tested conditions. Not proof of general scientific validity. | Step 7 complete; results, conditions, sample and limitations documented. | To INTEGRATED when step 8 is justified and approved. Back to RESEARCHING or to REJECTED if a repetition fails or new evidence contradicts the result. |
+| REJECTED | Not pursued. The entry and its ID are kept as a record. | A reason is recorded: falsified, infeasible, unsafe, out of scope, or superseded by another IDEA-NNN. Possible at any step. | Back to RESEARCHING only with new evidence or a changed scope, recorded in the status history. |
+| INTEGRATED | Part of the main system under `src/`. | Step 8 done: written justification, automated tests, updated documentation, verification levels recorded (level 4 where the feature has user-visible behaviour). | If later removed or disabled: to VALIDATED or REJECTED, with the reason recorded. |
+
+Every status change, including registration as PROPOSED, requires the user's agreement, as `CLAUDE.md` requires. Each change adds a dated line with its reason to the entry's status history and updates the index.
+
+### 1.4 Identifier rules
+
+- Format: `IDEA-NNN`, a zero-padded sequential number (`IDEA-003`, `IDEA-004`, ...). After `IDEA-999` the number simply grows (`IDEA-1000`); there is no upper limit.
+- A new idea takes the next free number, shown under the index.
+- IDs are never reused, renumbered or reassigned, including for REJECTED ideas. Entries are never deleted.
+- Splitting an idea creates new IDs for the parts; merging ideas keeps the original entries and points them to the surviving ID. Both are recorded in the status histories.
+- Hypotheses and experiments inside an entry are numbered with the idea ID as prefix, for example `IDEA-001-H1` and `IDEA-001-E1`, so they stay unique across the catalogue.
+
+### 1.5 How to add an idea
+
+AI sessions may suggest ideas, but an idea is registered only when the user asks for it or agrees.
+
+1. Take the next free ID from the line under the index.
+2. Copy the template from section 3 to the end of section 4.
+3. Fill in at least: ID, name, status `PROPOSED`, registration and last-updated dates, description, motivation, the proposer's cautions, and the first status-history line. Write "Not yet analysed" for any field that has not been studied; never fill a field with guesses.
+4. Add a row to the index and increase the next free ID.
+5. Do not write code, add dependencies or create folders at registration. Code appears only at step 6, under `experiments/`, after the user approves.
+
+### 1.6 Rules that apply to every idea
+
+- Non-invasive only. No brain stimulation of any kind (for example electrical, magnetic, ultrasound or light-based methods) and no implants in this repository. Ordinary on-screen stimuli in behavioural tasks are not brain stimulation in this sense. Invasive neural interfaces are only a subject of specialized clinical research by qualified institutions; never personal experimentation and never implemented here.
+- No diagnosis, treatment or medical claims. Anything clinical requires qualified clinical supervision and belongs outside this repository.
+- Experiments with human participants, including pilots, require informed consent and appropriate ethics review before any data is collected, and collect only the minimum necessary data.
+- Local and private by default: session data goes under `data/sessions/`, which is git-ignored; session files use pseudonymous participant IDs, never names or other direct identifiers; no network or cloud services without the user's explicit approval; no committed participant data, recordings or model weights.
+- No invented results. Simulated or synthetic data must be labelled as such everywhere it appears and is never presented as a real experiment.
+- Avoid flashing or flickering stimuli unless a reviewed protocol justifies them and includes photosensitivity screening.
+- The keyboard key F (planned for Phase 2; not implemented) is an experimental proxy for a voluntary intention. It is a manual keypress; it is never thought detection.
+
+### 1.7 Candidate topics not yet registered
+
+The roadmap names later exploratory tracks that will enter this catalogue through step 1 when they are proposed: eye tracking; non-invasive EEG acquisition and offline classification of voluntary intention; BCI integration; and topics not yet imagined. They have no ID yet and receive one only when registered.
+
+---
+
+## 2. Index
+
+| ID | Name | Status | Last updated |
+|---|---|---|---|
+| IDEA-000 | Voluntary Targeted Attention Interface | RESEARCHING | 2026-11-22 |
+| IDEA-001 | Visual Perception & Neuroplasticity | PROPOSED | 2026-11-22 |
+| IDEA-002 | AI-Assisted Cognitive Augmentation | PROPOSED | 2026-11-22 |
+
+Next free ID: **IDEA-003**
+
+---
+
+## 3. Entry template
+
+Copy everything inside the block below, replace the placeholders and remove the guidance in angle brackets.
+
+```markdown
+### IDEA-NNN: <Name>
+
+| Field | Value |
+|---|---|
+| ID | IDEA-NNN |
+| Name | <Short name> |
+| Status | PROPOSED |
+| Registered | YYYY-MM-DD |
+| Last updated | YYYY-MM-DD |
+| Related documents | <Repository-relative paths, or "None yet"> |
+
+**Description.** <What the idea is, in a few sentences.>
+
+**Motivation.** <Why it is worth investigating; which problem or question it addresses.>
+
+**Proposer's cautions and non-goals.** <Limits stated by the proposer; what the idea must not assume or do.>
+
+**Evidence summary.** <Each claim with a label: IMPLEMENTED (how tested, level reached), DEMONSTRATED (external, peer-reviewed, with a checked source listed in section 5), HYPOTHESIS or SPECULATIVE. "Not yet analysed" until step 2.>
+
+**Hypotheses.** <Until step 4: "Not yet defined". Then, for each one, fixed before any data is collected:>
+- IDEA-NNN-H1: <Testable claim.> Measures: <measurable variables>. Conditions: <what is compared>. Prediction: <expected direction of the outcome; no assumed effect size>. Falsified if: <outcome that would count against it>.
+
+**Known feasibility.** <What is possible now, with which tools, in this repository; what is not.>
+
+**Scientific uncertainties.** <Open questions, debated findings, confounds.>
+
+**Technological dependencies.** <Hardware, software, models, data; mark which already exist in the repository.>
+
+**Risks.** <Safety, privacy, ethical, scientific-integrity and technical risks, each with a mitigation.>
+
+**Possible experiments (future work, not designed or approved).** <Non-invasive, ethical experiments, for example behavioural pilot tasks. Each as IDEA-NNN-E1, ...>
+
+**Lifecycle progress.**
+- [x] 1. Register the idea
+- [ ] 2. Analyse scientific background
+- [ ] 3. Analyse technological feasibility
+- [ ] 4. Define testable hypotheses
+- [ ] 5. Design an experiment, when applicable
+- [ ] 6. Independent prototype (under `experiments/`)
+- [ ] 7. Tests and measurement of results
+- [ ] 8. Integration into the system, only if justified
+
+**Implementation and verification.** <"Nothing implemented." or, per component: files, label, how tested, highest verification level reached.>
+
+**Status history.**
+- YYYY-MM-DD: PROPOSED. Registered. <One line.>
+```
+
+---
+
+## 4. Entries
+
+### IDEA-000: Voluntary Targeted Attention Interface
+
+| Field | Value |
+|---|---|
+| ID | IDEA-000 |
+| Name | Voluntary Targeted Attention Interface |
+| Status | RESEARCHING |
+| Registered | 2026-11-22 |
+| Last updated | 2026-11-22 |
+| Related documents | `RESEARCH_PLAN.md`, `CLAUDE.md`, `README.md` |
+
+**Description.** The original core track of FocusBCI: a proposed system in which a person looks at an object and voluntarily expresses the intention "I want to focus on this", and the system identifies the visual target and activates assistance specific to that target. The long-term conceptual architecture from the owner (SPECULATIVE as an integrated system; none of it is implemented) is:
+
+```
+Smart Lens / Eye Tracking -> Visual Target Identification -> Brain-Computer Interface
+-> Voluntary Intention Classification -> AI Processing -> Target-Specific Focus Assistance
+```
+
+Only a fully non-invasive version is in scope now. The first prototype is planned to use: the Mac camera, Python and OpenCV; a fixed central reticle for target selection; the keyboard key F as an experimental substitute for the neural signal; visual object detection in later phases; local event and metric logging. The F key represents a voluntary intention for experimental purposes only and must never be interpreted as detection of thoughts.
+
+**Motivation.** To find out, step by step and with measurements, whether an explicit "focus on this" signal combined with target identification can support a person's attention on a chosen object, before any neural signal is involved. Replacing the neural signal with a keypress separates the questions "does target-specific assistance help at all?" and "can the intention be detected from the brain?", which can then be studied independently.
+
+**Proposer's cautions and non-goals.** Start completely non-invasive. The F key is a proxy, not thought detection. Future invasive neural technologies are specialized clinical research only. Do not implement future modules (eye tracking, EEG, BCI) on our own initiative.
+
+**Nothing of the attention assistance is implemented.** There is no reticle, no F-key handling, no event logging, no object detection, no focus mode and no metrics yet. The only code in the repository is the Phase 1 camera system, which is shared infrastructure and does not test any IDEA-000 hypothesis.
+
+**Roadmap of this track.** Everything after Phase 1 is TENTATIVE, and each phase is gated by validation of the previous one. Details are in `RESEARCH_PLAN.md`.
+
+| Phase | Scope | Status (2026-11-22) |
+|---|---|---|
+| Phase 0 — Environment inspection & initialization | Environment checked, repository initialized | DONE |
+| Phase 1 — Camera system | Live video + measured FPS + Q/ESC exit | Code written and tested automatically (levels 1 and 2); levels 3 and 4 not reached; awaiting user visual validation |
+| Phase 2 — Target selection | Fixed central reticle (crosshair) + the F key as an experimental proxy for a voluntary focus intention + local event logging (session files under `data/sessions/`, never committed) | Not started |
+| Phase 3 — Visual object detection | A local, Apple-Silicon-compatible detector to identify the object under the reticle (model choice to be evaluated; weights never committed) | Not started |
+| Phase 4 — Focus mode | Candidate target-specific assistance (for example highlighting, magnification, contrast enhancement or de-emphasis of distractors around the selected target) plus metrics; which assistance helps, if any, is an open question | Not started |
+| Phase 5 — Pilot experiment | Pilot following `RESEARCH_PLAN.md`, still using the keyboard proxy | Not started |
+
+**Evidence summary.**
+
+| Element | Label | Note |
+|---|---|---|
+| Camera capture, FPS measurement, overlay drawing, argument parsing, headless probe, live window loop and program exit paths | IMPLEMENTED | Level 2 only (hardware-free unit tests with a fake camera, fake clock and fake window). The real camera, the real window and real key presses are not covered and await the user's live run. See "Implementation and verification". |
+| People can voluntarily direct attention to a cued location, and attention can also spread within a cued object, which changes how quickly attended items are processed | DEMONSTRATED | Spatial cueing (Posner, 1980) and object-based attention (Egly, Driver & Rafal, 1994). This says nothing about whether external assistance helps. |
+| Real-time object detection with a neural network | DEMONSTRATED | For example Redmon et al. (2016), on GPU hardware. Whether a local model is accurate and fast enough for Phase 3 on this Mac is a HYPOTHESIS (IDEA-000-H2). |
+| Eye tracking as a research and interaction tool | DEMONSTRATED | Survey: Duchowski (2002). Whether camera-based gaze estimation would select objects reliably in this setup is a HYPOTHESIS for a future exploratory track, not registered yet. |
+| Non-invasive EEG BCIs for communication and control based on established signals (for example sensorimotor rhythms, P300, visual evoked potentials) | DEMONSTRATED | Review: Wolpaw et al. (2002). Mostly in laboratory settings, with limited information transfer rates and performance that varies between people. |
+| Offline classification of a voluntary intention from non-invasive EEG in this project | HYPOTHESIS | Untested here, as `CLAUDE.md` states; belongs to a future, separately registered EEG track. |
+| Classifying a specific "I want to focus on this" intention from non-invasive brain signals during natural viewing | SPECULATIVE | No established method; not addressed in this repository. |
+| Smart lens as an interface component for this purpose | SPECULATIVE | No clear technological path for this project. |
+| Target-specific assistance improves performance on the selected target | HYPOTHESIS | The core open question of Phases 4 and 5. |
+
+**Hypotheses.** Provisional; the authoritative formulations are H-T1 to H-T4 (technical) and H-P1 to H-P4 (human performance) in `RESEARCH_PLAN.md`, whose thresholds are frozen in a versioned protocol under `experiments/` before any data is collected. No thresholds are set here. IDEA-000-H1 is an engineering check of the logging with no direct counterpart there; IDEA-000-H2 corresponds to H-T1 and H-T3; IDEA-000-H3 corresponds to H-P1 to H-P3, which `RESEARCH_PLAN.md` tests two-sided.
+
+- IDEA-000-H1 (engineering, Phase 2): every F keypress is logged locally with a timestamp, without lost events. Measures: timing error against a controlled reference sequence of keypresses (method to be defined); proportion of lost or duplicated events. Prediction: both stay within tolerances fixed before testing. Falsified if: either exceeds its tolerance.
+- IDEA-000-H2 (engineering, Phase 3): a local detector running on this Mac identifies the object under the reticle for a predefined set of everyday object categories at an interactive frame rate. Measures: identification accuracy on a predefined test set; measured FPS on this Mac. Prediction: both meet thresholds fixed before evaluation. Falsified if: no evaluated model meets them on this hardware.
+- IDEA-000-H3 (behavioural, Phases 4 and 5): at least one candidate assistance (highlighting, magnification, contrast enhancement or distractor de-emphasis) improves a predefined performance measure on the selected target compared with no assistance. Measures: for example response time and accuracy in an identification task. Conditions: each candidate assistance versus no assistance, in a counterbalanced order. Prediction: better performance with assistance. Falsified if: no candidate shows the predicted improvement under the analysis fixed in advance, with correction for testing several candidates. A small pilot can inform the design of a later study but cannot establish the effect.
+
+**Known feasibility.** The building blocks for Phases 1 to 3 (camera capture, overlays, keyboard events, local logging, local object detection) are established technologies; Phase 1 code exists and passes its automated tests. Whether the camera opens and delivers live video on this Mac has not been verified yet: when Python was launched from the AI agent's shell (Claude Code), macOS attributed the camera request to the Claude Code command-line bundle, OpenCV reported "not authorized to capture video (status 0)" and the device was not opened. The live test must be run by the user from Terminal.app or another terminal app the user grants camera access to (permission steps in `README.md`, section "Camera Permissions"). Phase 4 is technically straightforward to prototype, but whether any assistance helps is unknown. Neural components (EEG, BCI) are outside the current scope.
+
+**Scientific uncertainties.**
+- Whether visual overlays help or instead capture attention, hide context or add load.
+- Large individual differences in attention and in response to assistance.
+- Whether results obtained with a keypress proxy transfer to any future neural signal, which would differ in latency, reliability and the effort it requires.
+- Which outcome measures (speed, accuracy, subjective effort) best reflect "focus", and how to separate practice effects from assistance effects.
+
+**Technological dependencies.**
+- Existing: the Mac's built-in camera (detected by `system_profiler`; not yet opened by FocusBCI); the `.venv/` virtual environment (CPython 3.12.15, arm64); `opencv-python==5.1.0.95` and `numpy==2.5.5` pinned in `requirements.txt`; `src/vision/camera.py`, `src/vision/fps.py`, `src/camera_test.py`.
+- Future, not chosen: a local Apple-Silicon-compatible detection model (Phase 3; weights never committed); a session log format under `data/sessions/` (Phase 2).
+- Later exploratory tracks, not registered: eye-tracking hardware or software; non-invasive EEG equipment.
+
+**Risks.**
+- Over-claiming: presenting the F key as thought detection, or the project as a working BCI. Mitigation: evidence labels everywhere; explicit wording in every document and report.
+- Privacy of camera images and session data. Mitigation: nothing is recorded in Phase 1; local processing only; `data/` is git-ignored; no network or cloud.
+- Visual discomfort or fatigue from overlays. Mitigation: no flashing stimuli; short sessions in pilots.
+- Scope creep towards neural components before the non-invasive questions are answered. Mitigation: phase gating and the lifecycle.
+- Weak conclusions from small pilots. Mitigation: success criteria fixed in advance; results reported with their limits.
+
+**Possible experiments (future work, not designed or approved).**
+- IDEA-000-E1: Phase 2 timing check of F-key event logging against a controlled reference.
+- IDEA-000-E2: Phase 3 evaluation of candidate local detectors on this Mac (accuracy and measured FPS on predefined object categories).
+- IDEA-000-E3: Phase 5 behavioural pilot following `RESEARCH_PLAN.md`, comparing assistance conditions with no assistance, using the keyboard proxy, with informed consent and appropriate ethics review.
+
+**Lifecycle progress.** As the core track, IDEA-000 is developed through the phased roadmap above, each phase started only with the user's confirmation, rather than through a single prototype; each candidate assistance in Phase 4 is treated as a hypothesis. The Phase 1 camera code under `src/` is shared infrastructure, not a prototype that tests an IDEA-000 hypothesis, so it does not count as step 6.
+- [x] 1. Register the idea
+- [ ] 2. Analyse scientific background (in progress in `RESEARCH_PLAN.md`)
+- [ ] 3. Analyse technological feasibility (in progress; Phase 1 groundwork started)
+- [ ] 4. Define testable hypotheses (drafted in `RESEARCH_PLAN.md` v0.1; provisional formulations above)
+- [ ] 5. Design an experiment, when applicable (drafted in `RESEARCH_PLAN.md` v0.1; pilot not run)
+- [ ] 6. Independent prototype (under `experiments/`)
+- [ ] 7. Tests and measurement of results
+- [ ] 8. Integration into the system, only if justified
+
+**Implementation and verification.**
+
+| Component | Files | Label | How tested | Highest level reached |
+|---|---|---|---|---|
+| Camera capture (AVFoundation backend on macOS, warm-up wait for the first valid frame with a timeout, failed reads retried for up to 2 s before the camera is reported lost, "no camera at this index" separated from permission or busy errors via device enumeration, idempotent open/release, context manager, injectable capture factory, device lister, clock and sleep) | `src/vision/camera.py` | IMPLEMENTED | `tests/test_camera.py`, using a fake capture device, a fake device list and a fake clock | 2 (automated tests passed) |
+| FPS measurement (frames / elapsed seconds over 0.5 s windows on `time.monotonic`, exponential smoothing across windows, `None` until a full window has been measured) | `src/vision/fps.py` | IMPLEMENTED | `tests/test_fps.py`, using a fake clock | 2 (automated tests passed) |
+| Camera test app: overlay title "FOCUSBCI — CAMERA TEST" top-left, "FPS: --" then measured FPS top-right, "Q / ESC: quit" bottom-left (labels on darkened boxes), exit on Q, q, ESC or window close, Ctrl+C handling, camera released in a `finally` block, headless `--probe-frames N` mode, options `--camera-index`, `--width` + `--height` (together); exit codes 0 ok, 1 unexpected error, 2 invalid arguments, 3 window/GUI error, 4 camera error, 130 Ctrl+C | `src/camera_test.py` | IMPLEMENTED | `tests/test_camera_test_app.py`: FPS label, overlay drawing and legibility, argument parsing, probe loop, host-app hint, quit keys, the live window loop with a fake window, and the exit paths of `main()` with a fake camera; no real window or camera used | 2 (automated tests passed) |
+
+Level 3 (camera device opened on this Mac) is not reached: when Python was launched from the agent's shell, macOS did not authorize camera capture and the device was not opened. Level 4 (live video observed and confirmed by the user) is not reached. Phase 1 counts as complete only when the user confirms live video with visible FPS and a clean exit via Q/ESC. Nothing is recorded, saved or transmitted by this code.
+
+**Status history.**
+- 2026-11-22: RESEARCHING. Registered as the core track with status RESEARCHING because a research plan exists (`RESEARCH_PLAN.md`) and Phase 1 groundwork has started; Phase 0 done; Phase 1 code written with automated tests passing (levels 1 and 2); nothing of the attention assistance exists.
+
+---
+
+### IDEA-001: Visual Perception & Neuroplasticity
+
+| Field | Value |
+|---|---|
+| ID | IDEA-001 |
+| Name | Visual Perception & Neuroplasticity |
+| Status | PROPOSED |
+| Registered | 2026-11-22 |
+| Last updated | 2026-11-22 |
+| Related documents | None yet |
+
+**Description.** Investigate whether certain perceptual training, sensory stimuli or assistive technologies can improve specific visual capabilities. Candidate areas: visual perceptual learning; neuroplasticity; adaptive visual training; contrast processing; pattern recognition; visual rehabilitation; the interaction between retina, optic nerve and visual cortex.
+
+**Motivation.** Scientific objective stated by the owner: investigate whether certain procedures produce measurable improvements in visual tasks and, only where evidence and appropriate clinical supervision exist, study their possible relevance for rehabilitation. Behavioural visual tasks can be run on an ordinary computer, although a consumer display limits measurement quality (see "Known feasibility").
+
+**Proposer's cautions and non-goals.**
+- Do not assume that myopia, astigmatism or other refractive errors can be corrected by brain training. Refractive errors are optical properties of the eye (its length and the optics of the cornea and lens); there is no established evidence that perceptual training changes them, and they are managed by eye-care professionals.
+- Do not assume that any type of blindness can be recovered through brain training.
+- Visual rehabilitation is clinical work and must be under clinical supervision; it is not carried out in this repository.
+- No brain stimulation of any kind.
+- No diagnosis, no treatment, no claims of improved eyesight. Anyone noticing changes in their vision should see an eye-care professional instead of relying on any training task.
+- Not to be implemented yet.
+
+**Evidence summary (preliminary; step 2 not started).**
+- DEMONSTRATED: visual perceptual learning. In adults, practice on specific visual tasks (for example contrast detection or orientation discrimination) can improve performance on the trained task, and improvements are often specific to the trained stimulus features, location or eye (reviews: Sagi, 2011; Watanabe & Sasaki, 2015).
+- Debated, therefore not labelled DEMONSTRATED: how far such improvements transfer to untrained tasks and to everyday vision, and where in the visual pathway the changes occur (early visual processing versus later read-out and decision stages). See "Scientific uncertainties".
+- Clinical research area, outside this repository, to be reviewed at step 2: training approaches have been studied for conditions such as amblyopia and visual field loss after brain injury. Their clinical relevance is a question for supervised clinical studies.
+- Not supported: correcting refractive errors (myopia, astigmatism) or restoring vision lost to retinal or optic-nerve damage through brain training. Nothing in this entry should be read as such a claim.
+
+**Hypotheses.** Not yet defined (step 4). Illustrative candidates only, to be reviewed at step 4, all limited to healthy adult volunteers with normal or corrected-to-normal vision:
+- IDEA-001-H1: repeated practice on a specific computer-based contrast detection task lowers the contrast threshold measured on that same task. Measures: contrast threshold estimated with an adaptive procedure, before and after training. Conditions: a trained group versus a control group that takes the same pre- and post-tests without training. Prediction: a larger threshold reduction in the trained group. Falsified if: the trained group's change does not exceed the control group's under the analysis fixed in advance.
+- IDEA-001-H2 (only if H1 is supported): the improvement is specific to the trained stimulus. Measures: threshold change for the trained orientation and for an untrained orientation. Prediction: a smaller gain for the untrained orientation. Falsified if: the gain for the untrained orientation is not smaller under the analysis fixed in advance.
+
+Rehabilitation hypotheses are not formulated in this repository; they require clinical partners.
+
+**Known feasibility.** Not yet analysed (step 3). Initial notes: simple behavioural visual tasks can be built locally, but an uncalibrated consumer display limits measurement quality (luminance resolution, gamma, ambient light, viewing distance). The current OpenCV window is not a psychophysics tool; stimulus timing and contrast control would need evaluation before any experiment.
+
+**Scientific uncertainties.**
+- Specificity versus transfer of perceptual learning, and which protocols favour transfer.
+- Separating genuine perceptual change from familiarity with the task, response strategy or attention.
+- Stability of improvements over time.
+- Validity of thresholds measured on an uncalibrated screen.
+- Relevance of laboratory improvements to everyday vision.
+
+**Technological dependencies.** None in the repository yet. Would need: a stimulus presentation method with controlled contrast and timing (to be evaluated; no dependency added now); display calibration or at least documented display settings; an adaptive threshold procedure (for example a staircase); local response logging, possibly shared with the Phase 2 logging of IDEA-000.
+
+**Risks.**
+- Misleading claims about improving eyesight. Mitigation: the cautions above in every document about this idea; results reported only as task-specific performance.
+- People delaying proper eye care. Mitigation: explicit advice to see an eye-care professional; no diagnostic or treatment features.
+- Photosensitivity with flickering stimuli. Mitigation: avoid flicker; screening if a reviewed protocol ever requires it.
+- Eye strain and fatigue. Mitigation: short sessions and breaks.
+- Privacy of performance data. Mitigation: local storage under `data/sessions/`, pseudonymous identifiers, never committed.
+- False positives from small samples. Mitigation: success criteria fixed in advance; limitations reported.
+
+**Possible experiments (future work, not designed or approved).**
+- IDEA-001-E1: literature review as part of step 2, covering perceptual learning, its specificity and transfer, and the state of clinical evidence, with citations verified against the original sources.
+- IDEA-001-E2: behavioural pilot with consenting healthy adult volunteers: pre-test, several short practice sessions on one contrast detection or orientation discrimination task, post-test on trained and untrained stimuli. Non-invasive, no stimulation, no clinical populations, no claims about refractive error, with informed consent and appropriate ethics review.
+
+**Lifecycle progress.**
+- [x] 1. Register the idea
+- [ ] 2. Analyse scientific background
+- [ ] 3. Analyse technological feasibility
+- [ ] 4. Define testable hypotheses
+- [ ] 5. Design an experiment, when applicable
+- [ ] 6. Independent prototype (under `experiments/`)
+- [ ] 7. Tests and measurement of results
+- [ ] 8. Integration into the system, only if justified
+
+**Implementation and verification.** Nothing implemented.
+
+**Status history.**
+- 2026-11-22: PROPOSED. Registered from the project owner's proposal with the cautions above; not to be implemented yet.
+
+---
+
+### IDEA-002: AI-Assisted Cognitive Augmentation
+
+| Field | Value |
+|---|---|
+| ID | IDEA-002 |
+| Name | AI-Assisted Cognitive Augmentation |
+| Status | PROPOSED |
+| Registered | 2026-11-22 |
+| Last updated | 2026-11-22 |
+| Related documents | None yet |
+
+**Description.** Investigate the future possibility of an AI-assisted neural interface able to collaborate with certain human cognitive processes. Conceptual example: a student wants to learn some material and remember it during an exam the next day. The future vision would investigate technologies that could support voluntary attention, encoding of information, memory consolidation, retrieval of information, adaptive learning, the interaction between AI systems and neural circuits, and, eventually, bidirectional communication between brain and technology. The long-term ambition includes exploring implantable neural interfaces, which belong exclusively to future specialized research.
+
+**Motivation.** Learning and remembering are central everyday tasks. Some behavioural techniques already have strong evidence, and AI could adapt them to each learner; the open question is how far technology, including neural technology in the long term, can support these processes in a measurable and safe way.
+
+**Proposer's cautions and non-goals.**
+- No promises or assumptions of automatic IQ gains, perfect memory, direct knowledge transfer or 100 % concentration.
+- Implantable neural interfaces belong only to future specialized clinical research by qualified institutions; never personal experimentation and never implemented in this repository.
+- No brain stimulation of any kind and no implants in this repository.
+- Not to be implemented yet.
+
+**Evidence summary (preliminary; step 2 not started).**
+- DEMONSTRATED: retrieval practice (testing oneself) and spaced (distributed) practice improve long-term retention compared with restudying or massed study, across many studies and materials (Roediger & Karpicke, 2006; Cepeda et al., 2006; review: Dunlosky et al., 2013). The benefit depends on the material, the delay and the learner; in Roediger & Karpicke (2006) restudying was better at an immediate test and retrieval practice better at delayed tests.
+- DEMONSTRATED (a negative finding): a large review found extensive evidence that brain-training interventions improve performance on the trained tasks, less evidence for closely related tasks and little evidence for broader or everyday cognitive benefits (Simons et al., 2016).
+- DEMONSTRATED at group level in laboratory studies: brain activity measured during study (for example with EEG or fMRI) differs on average between items later remembered and items later forgotten (review: Paller & Wagner, 2002). How reliably such signals predict memory for a single item in a single person is a scientific uncertainty, not a demonstrated capability.
+- Research area outside this repository, to be reviewed at step 2: memory-related neurotechnology, such as targeted memory reactivation with cues presented during sleep (an early study: Rasch et al., 2007) and stimulation or implanted systems studied in clinical settings. These approaches are out of scope here; they are literature-review topics only.
+- SPECULATIVE: an AI system interacting directly with neural circuits for everyday learning; bidirectional brain-technology communication for cognition; implantable interfaces for healthy learners.
+- HYPOTHESIS: that any adaptive learning system built in this project improves learning. Adaptive scheduling software exists, but its benefit here would have to be tested.
+
+**Hypotheses.** Not yet defined (step 4). Illustrative candidates only, to be reviewed at step 4, all behavioural and non-invasive:
+- IDEA-002-H1: for a defined set of neutral study material (for example word pairs), studying with retrieval practice yields higher recall at a delayed test (for example the next day) than restudying for the same time. Measures: proportion of items correctly recalled at the delayed test. Conditions: retrieval practice versus restudy, same items and total study time. Prediction: higher delayed recall with retrieval practice. Falsified if: delayed recall is not higher under the analysis fixed in advance. This replicates a DEMONSTRATED effect; its purpose would be to check the project's measurement pipeline, not to discover a new effect.
+- IDEA-002-H2: an adaptive schedule that chooses the next item from the learner's own recall history yields higher delayed recall than a fixed schedule with the same total study time. Measures: as in H1. Conditions: adaptive versus fixed schedule, same items and total study time. Prediction: higher delayed recall with the adaptive schedule. Falsified if: delayed recall is not higher under the analysis fixed in advance.
+- IDEA-002-H3 (link to IDEA-000): items a learner marks with a keypress as "studied with full attention" are recalled better at the delayed test than unmarked items. Measures: delayed recall for marked versus unmarked items. Prediction: higher recall for marked items. Falsified if: no difference under the analysis fixed in advance. The keypress is a self-report proxy, not attention detection, and the comparison is correlational: a positive result could reflect item difficulty or the learner's own judgement of learning, and would not show that attention caused better recall.
+
+**Known feasibility.** Not yet analysed (step 3). Initial notes: behavioural study and test tasks with local logging are feasible with standard tools and no special hardware. Anything involving neural recording belongs to the later exploratory tracks (non-invasive EEG), which are not registered yet. Stimulation and implants are excluded here by rule.
+
+**Scientific uncertainties.**
+- How well laboratory memory effects generalize to real exams and real study material.
+- Individual differences in learning strategies, sleep and motivation.
+- Whether any non-invasive signal can measure attention or encoding reliably enough to adapt learning in real time.
+- Mechanisms and replicability of memory-related neurotechnology findings.
+- Ethical questions raised by any technology that aims to change memory.
+
+**Technological dependencies.** None in the repository yet. Would need: local study and test task software; neutral study material free of copyright and personal content; a scheduling algorithm; local response logging (possibly shared with the Phase 2 logging of IDEA-000). Any AI model would run locally by default and no learner data would be sent to cloud services. Neural recording would depend on a future, separately registered EEG track.
+
+**Risks.**
+- Over-claiming (for example "remember everything for your exam"). Mitigation: the cautions above; results reported only as measured recall on defined tasks.
+- Pressure on learners or reliance on a tool instead of established study methods. Mitigation: no claims; established techniques described as such.
+- Privacy of learning and performance data. Mitigation: local storage under `data/sessions/`, pseudonymous identifiers, never committed; no personal exam material in experiments.
+- Drift towards stimulation, sleep interventions or implants. Mitigation: explicitly out of scope; covered only by literature review.
+- Weak conclusions from small samples. Mitigation: success criteria fixed in advance; limitations reported.
+
+**Possible experiments (future work, not designed or approved).**
+- IDEA-002-E1: literature review as part of step 2, covering learning techniques, brain-training transfer and memory-related neurotechnology, with citations verified against the original sources.
+- IDEA-002-E2: within-participant behavioural pilot comparing retrieval practice with restudy on neutral material, with a delayed recall test. Consenting adult volunteers, informed consent and appropriate ethics review; no stimulation, no sleep interventions.
+- IDEA-002-E3: behavioural pilot comparing an adaptive schedule with a fixed schedule of equal total study time, under the same conditions as E2.
+
+**Lifecycle progress.**
+- [x] 1. Register the idea
+- [ ] 2. Analyse scientific background
+- [ ] 3. Analyse technological feasibility
+- [ ] 4. Define testable hypotheses
+- [ ] 5. Design an experiment, when applicable
+- [ ] 6. Independent prototype (under `experiments/`)
+- [ ] 7. Tests and measurement of results
+- [ ] 8. Integration into the system, only if justified
+
+**Implementation and verification.** Nothing implemented.
+
+**Status history.**
+- 2026-11-22: PROPOSED. Registered from the project owner's proposal with the cautions above; not to be implemented yet.
+
+---
+
+## 5. References and further reading
+
+**These citations must be verified against the original sources before being relied on.** On 2026-11-22 a web search confirmed that each publication exists with the authors, year, title and venue given here and that its topic matches the note; the full texts have not been reviewed, so check details and current evidence before use. Where no citation is given, the entries name research areas instead.
+
+IDEA-000:
+
+- Posner, M. I. (1980). Orienting of attention. *Quarterly Journal of Experimental Psychology*. (Spatial cueing; voluntary orienting of attention.)
+- Egly, R., Driver, J., & Rafal, R. D. (1994). Shifting visual attention between objects and locations: Evidence from normal and parietal lesion subjects. *Journal of Experimental Psychology: General*. (Object-based attention.)
+- Redmon, J., Divvala, S., Girshick, R., & Farhadi, A. (2016). You Only Look Once: Unified, real-time object detection. *Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)*. (Real-time object detection.)
+- Duchowski, A. T. (2002). A breadth-first survey of eye-tracking applications. *Behavior Research Methods, Instruments, & Computers*. (Eye tracking in research and interaction.)
+- Wolpaw, J. R., Birbaumer, N., McFarland, D. J., Pfurtscheller, G., & Vaughan, T. M. (2002). Brain-computer interfaces for communication and control. *Clinical Neurophysiology*. (Review of BCI signals and applications.)
+
+IDEA-001:
+
+- Sagi, D. (2011). Perceptual learning in Vision Research. *Vision Research*. (Review of visual perceptual learning and its specificity.)
+- Watanabe, T., & Sasaki, Y. (2015). Perceptual learning: Toward a comprehensive theory. *Annual Review of Psychology*. (Review of mechanisms of visual perceptual learning.)
+
+IDEA-002:
+
+- Roediger, H. L., & Karpicke, J. D. (2006). Test-enhanced learning: Taking memory tests improves long-term retention. *Psychological Science*. (Retrieval practice.)
+- Cepeda, N. J., Pashler, H., Vul, E., Wixted, J. T., & Rohrer, D. (2006). Distributed practice in verbal recall tasks: A review and quantitative synthesis. *Psychological Bulletin*. (Spaced practice.)
+- Dunlosky, J., Rawson, K. A., Marsh, E. J., Nathan, M. J., & Willingham, D. T. (2013). Improving students' learning with effective learning techniques: Promising directions from cognitive and educational psychology. *Psychological Science in the Public Interest*. (Review of learning techniques.)
+- Simons, D. J., Boot, W. R., Charness, N., Gathercole, S. E., Chabris, C. F., Hambrick, D. Z., & Stine-Morrow, E. A. L. (2016). Do "brain-training" programs work? *Psychological Science in the Public Interest*. (Transfer from brain training.)
+- Paller, K. A., & Wagner, A. D. (2002). Observing the transformation of experience into memory. *Trends in Cognitive Sciences*. (Brain activity during study related to later memory.)
+- Rasch, B., Büchel, C., Gais, S., & Born, J. (2007). Odor cues during slow-wave sleep prompt declarative memory consolidation. *Science*. (Early targeted memory reactivation study; literature review only.)
