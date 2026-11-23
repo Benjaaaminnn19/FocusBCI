@@ -1,8 +1,8 @@
 # FocusBCI Research Plan
 
 **Track:** IDEA-000, Voluntary Targeted Attention Interface (idea status: RESEARCHING)
-**Plan version:** 0.1.1 (draft; internal integrity review only, no external scientific review; not pre-registered)
-**Date:** 2026-11-22
+**Plan version:** 0.1.2 (draft; internal integrity review only, no external scientific review; not pre-registered)
+**Date:** 2026-11-23
 **Data collected under this plan:** none
 
 > This plan describes research that has **not been carried out yet**. It contains no results.
@@ -40,13 +40,14 @@ verified, (4) observed and confirmed by the user. Levels are never skipped or me
 | Phase | Name | Status |
 | --- | --- | --- |
 | Phase 0 | Environment inspection & initialization | DONE |
-| Phase 1 | Camera system (live video + measured FPS + Q/ESC exit) | DONE (live video, visible FPS and Q/ESC exit confirmed by the user on 2026-11-22) |
-| Phase 2 | Target selection (central reticle + F key proxy + local event logging) | Tentative; not started |
+| Phase 1 | Camera system (live video + measured FPS + Q/ESC exit) | DONE (live video, visible FPS and Q/ESC exit confirmed by the user on 2026-11-22); the camera test was refactored in Phase 2 and is back at level 2 until the user runs it live again |
+| Phase 2 | Target selection (central reticle + F key proxy + local event logging) | IN PROGRESS, not complete: code IMPLEMENTED at levels 1 and 2 (2026-11-23), not yet verified on the device; levels 3 and 4 need the user's live run |
 | Phase 3 | Visual object detection (local, Apple-Silicon-compatible detector) | Tentative; not started |
 | Phase 4 | Focus mode (candidate target-specific assistance + metrics) | Tentative; not started |
 | Phase 5 | Pilot experiment following this plan, still using the keyboard proxy | Tentative; not started |
 
-Everything after Phase 1 is tentative, and each phase is gated by validation of the previous one.
+Phases 3 to 5 are tentative, and each phase is gated by validation of the previous one; Phase 3
+does not start before Phase 2 is confirmed by the user.
 
 Phase 1 verification levels:
 
@@ -57,13 +58,32 @@ Phase 1 verification levels:
 | 3. Device/hardware verified | **Reached on 2026-11-22** through the user's own live run (see level 4). The agent could not reach it: when Python was launched from Claude Code's shell, macOS attributed the camera request to the Claude Code command-line bundle, which declares no camera usage description; OpenCV reported "not authorized to capture video (status 0)" and the device was not opened. |
 | 4. Observed and confirmed by the user | **Reached on 2026-11-22:** the user ran `src/camera_test.py` from their own terminal on this Mac and confirmed live video, a visible FPS indicator and the window closing with Q or ESC (command: `.venv/bin/python -m src.camera_test` from the repository root, run outside the agent's shell). Not reported, and therefore not recorded: the FPS value, the probe output, closing the window with the mouse, minimizing it, and Ctrl+C on the real device. |
 
+The Phase 1 levels 3 and 4 above are a historical record of the code as it was on 2026-11-22. In
+Phase 2, with the project owner's approval, the shared overlay, window and CLI helpers of
+`src/camera_test.py` were moved to `src/ui/` and `Camera.failed_reads` was added (additive). The
+overlay is pixel-identical to Phase 1 (a test compares SHA-256 hashes recorded from the
+pre-refactor code) and the Phase 1 tests are unchanged and pass. The only user-visible change:
+argparse's error for a non-integer value names `positive_int` / `non_negative_int` instead of
+`_positive_int` / `_non_negative_int` (exit code 2 unchanged). Because the code changed after the
+user's confirmation, the current camera test stands at level 2 until the user runs it live once
+more.
+
+Phase 2 verification levels:
+
+| Level | Status |
+| --- | --- |
+| 1. Code written | Reached: `src/target_selection.py`, `src/selection/` (reticle, F-key filter), `src/session/` (schema, event log, metadata, summary tool), `src/ui/` (shared overlay, window and CLI helpers). |
+| 2. Automated tests passed | **Reached on 2026-11-23:** hardware-free `unittest` suite (fakes in `tests/fakes.py`: clock, window, camera, git runner, faulty writer), passing, also with `-W error -X dev` and with plain `python -m unittest`. It covers the reticle geometry and drawing, the refractory filter, the session writer and the preflight, the metadata allowlist and git failures, every validator rule and the summary text, the app loop (write order, latency path, key-pass cap, feedback, frame-size change, every exit path, `--no-log`) and the extraction contract. Every test session file is synthetic and written to a temporary folder; a guard checks that the real `data/sessions/` is untouched. In a mutation check, each of a set of deliberately inserted plausible bugs was caught by the suite. Not covered: the real camera, the real window and its keyboard focus, real key presses, macOS key repeat, real disk errors. |
+| 3. Device/hardware verified | **Not reached.** Needs the user's live run from Terminal.app. On 2026-11-23 the agent ran `.venv/bin/python -m src.target_selection` from its own shell: the logging preflight passed with the real git (session files confirmed git-ignored), then the camera open failed as expected (macOS does not authorize capture from Claude Code), exit 4, and no session file was created. This is not device verification. |
+| 4. Observed and confirmed by the user | **Not reached.** Completion criterion: the user (a) re-runs `.venv/bin/python -m src.camera_test` in Terminal.app and confirms live video, FPS and Q/ESC exit; (b) runs `.venv/bin/python -m src.target_selection --lighting <level>`, clicks the video window, then: about 10 s without presses, 5 slow single taps of F at least 1 s apart, one hold of F for about 2 s, about 2 s wait, Q; (c) reports live video with the reticle at the centre, a highlight on each tap, the counter increments produced by the hold, the final counter, that all labels were visible, and the printed file name. The agent then runs the summary tool on that file and cross-checks status, end reason, exit code and counts; every value is reported as a single-session exploratory developer self-test. Phase 2 is complete only after the user's explicit confirmation. |
+
 ### Position in the idea lifecycle
 
 | Lifecycle step | IDEA-000 status |
 | --- | --- |
 | 1. Register the idea | Done (registered as IDEA-000). |
 | 2. Analyse scientific background | In progress (summarized in this plan; not a systematic review). |
-| 3. Analyse technological feasibility | In progress (the Phase 1 camera code is shared groundwork, not a test of any hypothesis in this plan; detector feasibility open). |
+| 3. Analyse technological feasibility | In progress (the Phase 1 camera code and the Phase 2 reticle, F-key and logging code are shared groundwork, not tests of any hypothesis in this plan; detector feasibility open). |
 | 4. Define testable hypotheses | Drafted in this document (v0.1). |
 | 5. Design an experiment | Drafted in this document (v0.1); pilot not run. |
 | 6. Independent prototype | Not started for the attention assistance. |
@@ -149,11 +169,27 @@ Notes:
 - H-T4 is expected to be easy to satisfy with a keyboard. Its purpose is to establish a baseline
   for the Midas touch problem, against which any later selection method (dwell time, eye tracking,
   EEG) must be compared on the same metric.
-- H-T2 measures software latency only. The time from the physical key press to the application
-  receiving it (OS input handling, and the fact that `cv2.waitKeyEx` is polled once per displayed
-  frame) and the display latency are not captured by software timestamps. Assistance-onset latency
-  on screen (Phase 4) would need an external measurement (for example a photodiode or a high-speed
-  camera) and is a separate, later hypothesis.
+- H-T4 data in Phase 2 (IMPLEMENTED at level 2, hardware-free tests only): every raw F event is
+  logged as a `focus_key` record with `accepted` and `reject_reason`, separately from the accepted
+  selections, so data can be re-scored offline under another rule; the first and last poll times
+  are logged, from which the summary tool derives the exposure time (last poll minus first poll).
+  The Phase 2 app has no cues, so no-intent periods must be defined by a protocol before H-T4 can
+  be tested. The refractory period (an F event less than it after the previous F event of any
+  kind is rejected; default 500 ms, `--refractory-ms` 0 to 5000) is an engineering default for
+  exploratory runs and must be frozen in a protocol before any confirmatory H-T4 run.
+- H-T2 measures software latency only. Operational definitions (IMPLEMENTED at level 2, stored in
+  every session file under `definitions`): the **committed selection** is the moment the
+  `os.write` call carrying the complete accepted `focus_key` line has returned (it survives an app
+  crash, not a power loss; one `F_FULLFSYNC`, falling back to `fsync`, runs at close, never inside
+  the loop); **`system_latency_s = t_commit_s - t_key_s`**, which covers the filter decision,
+  record build, JSON serialization and one write, where `t_key_s` is the clock reading when the key
+  was dequeued. It excludes OS input handling, the time the key waited in the queue (keys are
+  polled once per displayed frame via `cv2.waitKeyEx`; for the first key of a poll the logged poll
+  window `t_key_s - t_prev_poll_s` is an upper bound, except when the previous key pass stopped at
+  the 8-key cap, which shows as a `focus_key` with `poll_rank` 7), display latency and capture latency, none of
+  which software timestamps capture. Assistance-onset latency on screen (Phase 4) would need an
+  external measurement (for example a photodiode or a high-speed camera) and is a separate, later
+  hypothesis.
 
 ### Human-performance hypotheses (RQ-P)
 
@@ -184,13 +220,17 @@ Notes:
 
 ### Current non-invasive pipeline (IDEA-000, Phases 1 to 5)
 
-Blocks in square brackets do not exist yet. Only the first two blocks have code.
+Blocks in square brackets do not exist yet. The Phase 1 blocks and the three Phase 2 blocks
+(reticle, F-key proxy, event log) have code; the Phase 2 blocks are tested only with fakes
+(level 2) and have not been seen working on the device.
 
 ```text
   +---------------------------+
   | Camera device             |  Phase 1 | IMPLEMENTED (unit-tested with a fake capture
   | built-in camera, OpenCV,  |          | device and fake clock); real device opened
-  | AVFoundation backend      |          | on this Mac in the user's run (2026-11-22)
+  | AVFoundation backend      |          | on this Mac in the user's run (2026-11-22,
+  |                           |          | before failed_reads was added; that part
+  |                           |          | is at level 2)
   +-------------+-------------+
                 |
                 v
@@ -198,12 +238,15 @@ Blocks in square brackets do not exist yet. Only the first two blocks have code.
   | Frame (BGR) + live window |  Phase 1 | FPS meter, overlay, probe and window loop:
   | + measured FPS overlay    |          | IMPLEMENTED (unit-tested; window loop with a
   |                           |          | fake window); live video, FPS and Q/ESC exit
-  |                           |          | confirmed by the user (2026-11-22)
+  |                           |          | confirmed by the user (2026-11-22, before
+  |                           |          | the Phase 2 refactor; now at level 2)
   +-------------+-------------+
                 |
                 v
   +---------------------------+
-  | [Central reticle]         |  Phase 2 | not implemented
+  | Central reticle           |  Phase 2 | IMPLEMENTED at level 2 (unit-tested
+  | fixed square ROI at the   |          | with synthetic frames); not yet seen
+  | frame centre              |          | on the device
   +-------------+-------------+
                 |
                 v
@@ -213,13 +256,15 @@ Blocks in square brackets do not exist yet. Only the first two blocks have code.
                 |
                 v
   +---------------------------+
-  | [F-key intention proxy]   |  Phase 2 | not implemented; a key press, NOT a neural
-  |                           |          | signal; HYPOTHESIS (H-T2, H-T4)
+  | F-key intention proxy     |  Phase 2 | IMPLEMENTED at level 2 (fake window);
+  | + refractory filter       |          | a key press, NOT a neural signal;
+  |                           |          | HYPOTHESIS (H-T2, H-T4), untested
   +-------------+-------------+
                 |
                 v
   +---------------------------+
-  | [Event log]               |  Phase 2 | not implemented; local files under
+  | Event log                 |  Phase 2 | IMPLEMENTED at level 2 (fakes, temporary
+  | focusbci.session.v1       |          | folders); local files under
   |                           |          | data/sessions/, never committed
   +-------------+-------------+
                 |
@@ -230,30 +275,40 @@ Blocks in square brackets do not exist yet. Only the first two blocks have code.
   +---------------------------+
 ```
 
-The F key is an input event, not a processing stage: at the moment of the key press, the system
-will combine it with the current frame and what lies under the reticle, and log the result.
+The F key is an input event, not a processing stage: for each accepted F event, the Phase 2 code
+logs the frame index, the frame size, the reticle centre and the region-of-interest (ROI) box. It
+knows nothing about what lies in the ROI; object identity comes with Phase 3.
 
 | Block | Phase | Implementation status | Evidence label | Location / how tested |
 | --- | --- | --- | --- | --- |
-| Camera device | 1 | Done; real device opened in the user's live run (level 3) | IMPLEMENTED (automated tests; user's live run) | `src/vision/camera.py`: `Camera`, `CameraConfig`, `list_cameras`, `CameraError` / `CameraOpenError` / `CameraNotFoundError` / `CameraReadError`; AVFoundation backend on macOS; waits for the first valid frame within a timeout; retries failed reads for up to 2 s before reporting the camera as lost; separates "no camera at this index" (device enumeration, no capture) from permission or busy errors; idempotent open/release; context manager. Tested in `tests/test_camera.py` with an injected fake capture factory, device lister, clock and sleep. Real device opened in the user's live run on 2026-11-22. |
-| Frame + live window + FPS | 1 | Done; live video confirmed by the user (level 4) | IMPLEMENTED (automated tests, the window loop with a fake window; user's live run) | `src/vision/fps.py`: `FpsMeter` (frames / elapsed seconds over 0.5 s windows on `time.monotonic`, exponential smoothing across windows, `None` until a full window is measured). `src/camera_test.py`: overlay title "FOCUSBCI — CAMERA TEST" top-left, FPS top-right ("FPS: --" until measured), "Q / ESC: quit" bottom-left; exits on Q, q, ESC or window close; headless `--probe-frames N` mode. Tested in `tests/test_fps.py` and `tests/test_camera_test_app.py` (fake window, fake camera; no real window or camera). On 2026-11-22 the user confirmed live video, a visible FPS indicator and the window closing with Q or ESC; the FPS value was not reported. |
-| Central reticle | 2 | Not implemented | Engineering component; no research claim on its own | Planned overlay at the image centre. |
+| Camera device | 1 | Done; real device opened in the user's live run (level 3) | IMPLEMENTED (automated tests; user's live run) | `src/vision/camera.py`: `Camera`, `CameraConfig`, `list_cameras`, `CameraError` / `CameraOpenError` / `CameraNotFoundError` / `CameraReadError`; AVFoundation backend on macOS; waits for the first valid frame within a timeout; retries failed reads for up to 2 s before reporting the camera as lost; separates "no camera at this index" (device enumeration, no capture) from permission or busy errors; idempotent open/release; context manager; read-only `failed_reads` counter of unsuccessful read calls (added in Phase 2, additive, unit-tested only). Tested in `tests/test_camera.py` with an injected fake capture factory, device lister, clock and sleep. Real device opened in the user's live run on 2026-11-22. |
+| Frame + live window + FPS | 1 | Done; live video confirmed by the user (level 4, 2026-11-22); refactored in Phase 2, current code at level 2 until re-run | IMPLEMENTED (automated tests, the window loop with a fake window; user's live run of the pre-refactor code) | `src/vision/fps.py`: `FpsMeter` (frames / elapsed seconds over 0.5 s windows on `time.monotonic`, exponential smoothing across windows, `None` until a full window is measured). `src/camera_test.py` (shared overlay, window and CLI helpers in `src/ui/` since Phase 2): overlay title "FOCUSBCI — CAMERA TEST" top-left, FPS top-right ("FPS: --" until measured), "Q / ESC: quit" bottom-left; exits on Q, q, ESC or window close; headless `--probe-frames N` mode. Tested in `tests/test_fps.py` and `tests/test_camera_test_app.py` (fake window, fake camera; no real window or camera). On 2026-11-22 the user confirmed live video, a visible FPS indicator and the window closing with Q or ESC; the FPS value was not reported. |
+| Central reticle | 2 | Done at level 2; not yet seen on the device | IMPLEMENTED (hardware-free automated tests, level 2); engineering component, no research claim on its own | `src/selection/reticle.py` (`Reticle`, `ROI_FRACTION = 0.2`, no CLI option), drawn by `src/ui/overlay.py` (`reticle_rects`, `draw_reticle`; filled rectangles only): crosshair with a central gap plus L-shaped corner marks on a square ROI centred on `(w // 2, h // 2)`, side 20 % of the shorter frame side, half-open box `[x0, y0, x1, y1)` in the delivered, unmirrored frame (origin top-left). Shown by `src/target_selection.py` (window `FOCUSBCI - TARGET SELECTION`). Tested in `tests/test_selection.py`, `tests/test_ui.py` and `tests/test_target_selection_app.py` (synthetic frames, fake window). |
 | Object detector | 3 | Not implemented | HYPOTHESIS for this pipeline and hardware (general object detection is DEMONSTRATED in computer vision, for example Redmon et al., 2016) | Local, Apple-Silicon-compatible detector; model choice to be evaluated; weights never committed (excluded by `.gitignore`). |
-| F-key intention proxy | 2 | Not implemented | HYPOTHESIS (H-T2, H-T4) | Keyboard event as a stand-in for a voluntary intention. |
-| Event log | 2 | Not implemented | Engineering component; becomes IMPLEMENTED only when coded and tested | Local session files under `data/sessions/` (git-ignored except `.gitkeep`). |
+| F-key intention proxy | 2 | Done at level 2; no real key press tested yet | Key handling and filter: IMPLEMENTED (hardware-free automated tests with a fake window and fake clock, level 2). Research claims: HYPOTHESIS (H-T2, H-T4), untested | Keyboard event as a stand-in for a voluntary intention, not thought detection. `src/selection/focus_key.py` (`FocusKeyFilter`, `REFRACTORY_RULE`): F or f; an F event less than the refractory period after the previous F event of any kind (accepted or rejected) is rejected (default 500 ms, `--refractory-ms` 0 to 5000). `src/target_selection.py`: after each frame's `cv2.waitKeyEx(1)`, up to 8 queued keys are handled, each timestamped when dequeued; an accepted F turns the reticle amber with thicker corner marks for 0.4 s (one steady change, no flashing) and increments the on-screen selection counter. Tested in `tests/test_selection.py` and `tests/test_target_selection_app.py`. |
+| Event log | 2 | Done at level 2; no session file from a live run yet | IMPLEMENTED (hardware-free automated tests with fakes and a faulty writer, temporary folders only, level 2) | `src/session/` (`schema.py`, `event_log.py`: `SessionLog`, `prepare_sessions_dir`; `metadata.py`; `summary.py`): format `focusbci.session.v1` (see [Data management and privacy](#data-management-and-privacy)); local session files under `data/sessions/` (git-ignored except `.gitkeep`). On by default; `--no-log` writes nothing. Tested in `tests/test_event_log.py`, `tests/test_session_metadata.py`, `tests/test_session_summary.py` and `tests/test_target_selection_app.py`. |
 | Focus assistance + metrics | 4 | Not implemented | HYPOTHESIS (H-P1 to H-P4) | Candidate visual modifications of the selected target; which helps, if any, is open. |
 
-Design notes for the current code (Phase 1):
+Design notes for the current code (Phases 1 and 2):
 
-- Nothing is recorded, saved or transmitted by the Phase 1 code (by design, verified by code
-  inspection). There is no network or cloud access.
+- Nothing is recorded, saved or transmitted by the Phase 1 camera test (by design, verified by code
+  inspection; a test checks that it writes no file). The Phase 2 app stores nothing but its event
+  log, one local session file per session (none with `--no-log`); no image, pixel value or video is
+  written (a test checks that no source file references image or video writing APIs). There is no
+  network or cloud access; git is called locally and read-only.
 - Separation of responsibilities: capture (`src/vision/camera.py`), measurement
-  (`src/vision/fps.py`) and the user-facing test application (`src/camera_test.py`) are separate
-  modules. `Camera.read()` returns a BGR frame; the application consumes frames through a minimal
-  `FrameSource` protocol. Later stages are meant to consume frames the same way, but no interface
-  beyond what Phase 1 needs has been built, to avoid over-engineering.
-- Future modules (reticle, detector, event logging, assistance) will be added as separate modules
-  when their phase starts, each with its own tests, without rebuilding the camera layer.
+  (`src/vision/fps.py`) and the user-facing applications (`src/camera_test.py`,
+  `src/target_selection.py`) are separate modules. `Camera.read()` returns a BGR frame; the
+  applications consume frames through minimal protocols (`FrameSource`, `SelectionFrameSource`).
+  No interface beyond what the current phases need has been built, to avoid over-engineering.
+- Phase 2 modules and layering: `src/selection/` (reticle geometry, F-key filter) and
+  `src/session/` (schema, writer, metadata, summary tool) use the standard library only;
+  `src/ui/` (overlay, window, CLI helpers shared by both apps) depends on OpenCV, NumPy,
+  `src/selection` and `src/vision` (camera errors), never on `src/session` or an app; the apps
+  depend on `src/ui`, `src/selection`, `src/session` and `src/vision`; `src/vision` has no window
+  code. No module is named `logging` or `select`, which would shadow the standard library.
+- Future modules (detector, assistance) will be added as separate modules when their phase
+  starts, each with its own tests, without rebuilding the camera layer.
 
 ### Long-term conceptual architecture (owner's vision): SPECULATIVE
 
@@ -304,12 +359,17 @@ are held constant and recorded.
 | Target size | Candidate: small / medium / large apparent size in the image (pixel area at a fixed distance) | Manipulated or stratified | Phase 3 / 5 |
 | Target contrast | Candidate: low / high contrast against the background | Manipulated or stratified | Phase 3 / 5 |
 | Clutter | Candidate: number or density of distractor objects in view | Manipulated or stratified | Phase 3 / 5 |
-| Lighting | Candidate: dim / typical indoor / bright, described in the protocol (measured with a light meter if one is available, otherwise described categorically) | Controlled; manipulated only in robustness tests | Phase 2 |
+| Lighting | Candidate: dim / typical indoor / bright, described in the protocol (measured with a light meter if one is available, otherwise described categorically) | Controlled; manipulated only in robustness tests. Recorded in Phase 2 session files via `--lighting {dim,typical,bright,unspecified}` (default `unspecified`; enumerated only, no free text) | Phase 2 |
 
 Held constant and recorded for every session: hardware (Apple M4, built-in camera), OS version,
 software version (Git commit), camera index (`--camera-index`), requested camera resolution
 (`--width` / `--height`) and the delivered resolution reported at start-up (the device may ignore
-the request), viewing distance and screen brightness, background and scene layout.
+the request), viewing distance and screen brightness, background and scene layout. The Phase 2
+app writes the OS name and version, the machine architecture, the git commit hash (with flags for
+tracked changes and untracked files), the camera index, the requested and delivered resolution
+and the lighting level into each session file; the hardware model (Apple M4), the camera model or
+name, viewing distance, screen brightness, background and scene layout are not recorded by the app
+(device names are never written).
 
 Participant characteristics (recorded only as needed, under data minimization): corrected-vision
 status (self-report), handedness, prior experience with the system. No names or other identifying
@@ -322,20 +382,26 @@ data are stored with session data.
 | Variable | Definition | How measured | Earliest phase |
 | --- | --- | --- | --- |
 | Target-identification accuracy | Proportion of selections in which the system's selected target matches the cued target | Cued target per trial (from the trial plan) compared with the logged selection | Phase 3 |
-| Selection latency, user component | Time from cue onset to the F key event | Monotonic timestamps in the event log | Phase 2 |
-| Selection latency, system component | Time from the F key event registered by the application to the committed selection in the log | Monotonic timestamps in the event log | Phase 2 |
-| False activation rate | Selections not preceded by a cue, or selections of a non-cued object, per minute and per trial (the Midas touch problem of unintended selection) | Event log during no-intent periods and cued trials | Phase 2 |
-| Missed selections | Cued trials in which no selection was registered within the trial window | Event log | Phase 2 |
+| Selection latency, user component | Time from cue onset to the F key event | Monotonic timestamps in the event log. The F key time (`t_key_s`) is logged since Phase 2; cue onset is not, because the Phase 2 app has no cues (cues need a protocol, Phase 5) | Phase 2 (F key time); cues: Phase 5 |
+| Selection latency, system component | Time from the F key event registered by the application to the committed selection in the log | Logged per accepted F event: `system_latency_s = t_commit_s - t_key_s` in the `selection_commit` record (definition and exclusions under [H-T2](#technical-feasibility-hypotheses-rq-t)) | Phase 2 |
+| False activation rate | Selections not preceded by a cue, or selections of a non-cued object, per minute and per trial (the Midas touch problem of unintended selection) | Event log during no-intent periods and cued trials. Since Phase 2 every raw F event is logged (`focus_key`, with `accepted` and `reject_reason`) together with the first and last poll times (exposure); no-intent periods need a protocol | Phase 2 |
+| Missed selections | Cued trials in which no selection was registered within the trial window | Event log; needs cued trials (Phase 5), which the Phase 2 app does not have | Phase 2 (logging); cues: Phase 5 |
 | Task reaction time | Time from the logged selection (F key event) to the task response, measured from the same reference event in every condition; assistance onset is logged separately so that onset delays can be checked and reported per condition | Event log; correct trials only for the primary analysis | Phase 5 |
 | Task accuracy | Proportion of correct task responses | Event log | Phase 5 |
 | Subjective workload | Workload ratings per condition | Candidate instrument: NASA-TLX (Hart & Staveland, 1988), raw or weighted form fixed in the pre-registration | Phase 5 |
-| System frame rate | Display-loop and capture rates | Per-frame monotonic timestamps logged and analysed offline (the on-screen value from `FpsMeter` is smoothed and is for display only); capture rate without a window via `--probe-frames N` | Phase 1 (display), Phase 2 (logged) |
-| Frame interval jitter | Variability of intervals between consecutive frames | Per-frame timestamps | Phase 2 |
+| System frame rate | Display-loop and capture rates | Per-frame monotonic timestamps logged and analysed offline (the on-screen value from `FpsMeter` is smoothed and is for display only); capture rate without a window via `--probe-frames N`. Since Phase 2 one `frame` record per loop iteration (`t_read_start_s`, `t_read_end_s`, `t_gui_start_s`, `t_poll_s`); the summary tool reports a mean display-loop rate and n / min / median / max of loop intervals, descriptively | Phase 1 (display), Phase 2 (logged) |
+| Frame interval jitter | Variability of intervals between consecutive frames | Per-frame timestamps in the `frame` records | Phase 2 |
 | Detector inference time | Time per frame spent in the detector | Monotonic timestamps around the detector call | Phase 3 |
 
-Note: the Phase 1 code does not log anything. Per-frame timestamps, failed-read counts and events
-will be logged only once Phase 2 logging exists. `Camera.read()` currently retries failed reads
-internally (for up to `read_timeout_s`, default 2 s) and does not expose a failure count.
+Note: the Phase 1 camera test logs nothing. The Phase 2 app logs per-frame timestamps, every raw
+F event, accepted selections and failed read attempts (IMPLEMENTED, tested only with fakes,
+level 2; no session file from a live run exists and no value of any variable above has been
+measured). `failed_read_attempts_total` counts unsuccessful camera read calls (`Camera.read()`
+retries them every 10 ms for up to `read_timeout_s`, default 2 s; exposed as `Camera.failed_reads`);
+it is neither a count of dropped frames nor a stall duration. `t_poll_s` is not a display time, and
+the `frame_index` of a key is the last frame passed to `imshow` before the `waitKeyEx` call that
+returned it: the frame the user actually perceived is unknown and no offset is assumed. Loop
+intervals include logging overhead and are not comparable with the Phase 1 viewer.
 
 ---
 
@@ -344,7 +410,8 @@ internally (for up to `read_timeout_s`, default 2 s) and does not expose a failu
 ### Stages
 
 1. **Phase 1 validation (not an experiment).** The user runs the camera test from Terminal and
-   confirms live video, visible FPS and a clean Q/ESC exit (verification levels 3 and 4).
+   confirms live video, visible FPS and a clean Q/ESC exit (verification levels 3 and 4; done on
+   2026-11-22, to be repeated once for the code refactored in Phase 2).
 2. **Technical checks (Phases 2 and 3), self-testing.** The developer tests the reticle, F key
    logging and detector on the reference hardware (RQ-T). Exploratory runs are used to choose the
    thresholds `L_max`, `F_min` and `R_max`; separate, later runs test H-T1 to H-T4 against them.
@@ -387,7 +454,8 @@ plan, so no video needs to be stored to score the task.
 
 Practical constraint to resolve in Phase 2: the built-in camera faces the user, so bringing a
 target under the reticle requires moving the object or the computer. Whether this is workable, or
-whether a different camera arrangement is needed, is an open question.
+whether a different camera arrangement is needed, is an open question; the Phase 2 code does not
+answer it, and it remains open until tried on the device.
 
 ### Sample size and analysis plan (candidate)
 
@@ -427,17 +495,55 @@ decision. Pre-registration follows the rationale described by Nosek et al. (2018
 ### Data management and privacy
 
 - All data stay local. Session files are written under `data/sessions/`, which is git-ignored
-  except `.gitkeep`; session data are never committed, uploaded or sent to any cloud service.
+  except `.gitkeep`; raw session files are never committed, uploaded or sent to any cloud service.
+  The only exception is the summary tool's aggregate output, which an AI agent may read under the
+  owner's decision of 2026-11-23 (see the agent-access bullet below) and which is thereby sent to
+  the model provider's servers.
 - Participants are identified only by pseudonymous codes; names and contact details, if consent
   forms require them, are kept separately from session data and never in the repository.
 - By default no video or images are stored. Storing frames (for example for detector evaluation)
   is a separate protocol decision that requires explicit consent and a documented retention and
   deletion procedure. Recordings and captures are excluded by `.gitignore`.
 - Storage on an encrypted disk is recommended. The retention period is defined in the protocol.
-- Proposed session-log content for Phase 2 (not implemented): monotonic and wall-clock
-  timestamps, event type (cue, key press, selection, assistance on/off, response), reticle
-  position, frame index, condition, protocol version and software commit. The file format is
-  decided in Phase 2.
+  The repository folder is not synced to iCloud or another cloud service (owner's statement; not
+  checked by the agent).
+- Implemented session format (Phase 2, IMPLEMENTED at level 2; no file from a live run exists):
+  `focusbci.session.v1`, ASCII JSON Lines, one object per line, one file per session named
+  `data/sessions/session_<YYYYMMDDTHHMMSSZ>_<6 hex>.jsonl` (UTC start time to the second). Every
+  record has `seq` (0-based write order), `type` and `t_s` (write time). Record types:
+  `session_start` (allowlisted metadata only: schema, random session id, phase,
+  `session_kind = developer_self_test`, `analysis_role = exploratory`, this plan's version with
+  protocol id and version null, clock information, definitions, configuration, git commit hash
+  and two booleans for tracked changes and untracked files, Python, OpenCV and NumPy versions,
+  platform, camera backend and delivered resolution, reticle geometry, focus key codes, privacy
+  flags); `frame` (one per completed loop iteration); `focus_key` (one per raw F event);
+  `selection_commit` (one per accepted F event); `reticle` (only if the frame size changes);
+  `session_end` (reason, error class, exit code, counts, failed read attempts, first and last poll
+  times, UTC end time). All `*_s` times are seconds since t0, the monotonic clock reading at file
+  creation (t0 is not stored); the UTC wall clock is stored only at start and end, to the second.
+  The definitions of the time base, the committed selection, the system latency, `frame_index`,
+  `failed_read_attempts`, `t_poll_s` and `exit_code` are stored in each file under `definitions`.
+- Never written to a session file: images, pixel values, video, device names, hostname, username,
+  absolute paths, environment variables, exception text (stderr only; `error_class` is a class
+  name), key codes other than F/f, participant data, free text. The app has no participant, notes
+  or log-folder options.
+- File modes and preflight: each file is created exclusively (never overwritten) with mode 0600;
+  `data/sessions/` is created with mode 0700 only if missing (an existing folder keeps its
+  permissions). Before the camera opens, the app refuses with exit code 5 if `data/` or
+  `data/sessions/` is a symbolic link or not a folder, resolves outside the repository, is not
+  writable, or, inside a git work tree, git cannot confirm that session files are git-ignored
+  (fail-closed). `--no-log` writes nothing (no folder, no git call, no file).
+- Summary tool: `.venv/bin/python -m src.session.summary data/sessions/<file>.jsonl` validates a
+  file (status complete, incomplete or invalid, with issues) and prints descriptive statistics
+  only: counts, exposure, n / min / median / max of timing variables; no percentiles, thresholds or
+  hypothesis tests.
+- Retention: self-test session files stay local until the project owner decides after the Phase 2
+  report; a file is deleted with `rm data/sessions/<file>` (the command is printed at exit).
+  `git clean -x` or `git clean -X` would also delete session files.
+- Agent access (owner decision, 2026-11-23): AI agents may run the summary tool on real session
+  files and read only its aggregate output; they never read, print or search raw files under
+  `data/sessions/`, and files of future participants are never read by agents, because whatever an
+  agent reads is sent to the model provider's servers.
 
 ---
 
@@ -482,8 +588,15 @@ excluded trials with the reason for exclusion.
   user looks. The system cannot know what the user is attending to.
 - **No detector yet.** Until Phase 3, the system has no information about object identity; target
   identification accuracy (H-T1) cannot be measured.
+- **No cues and no protocol yet.** H-T4 cannot be tested until a protocol defines no-intent
+  periods; user latency and missed selections need cues (Phase 5).
 - **Single camera.** One built-in MacBook Air camera: monocular (no depth), fixed field of view,
-  facing the user. Aligning targets with the reticle may be impractical with this arrangement.
+  facing the user. Aligning targets with the reticle may be impractical with this arrangement
+  (open question, still open).
+- **Phase 2 is not verified on the device.** The reticle, the F-key handling and the session log
+  are tested only with fakes (level 2). None of them has been seen working on the device, no
+  session file from a live run exists, and no latency, frame rate or selection rate has been
+  measured. The camera test refactored in Phase 2 is back at level 2 until the user runs it again.
 - **Phase 1 was validated by eye only.** On 2026-11-22 the user confirmed live video, a visible
   FPS indicator and the window closing with Q or ESC (levels 3 and 4). The FPS value was not
   reported, so no reference frame rate exists, and the window loop is otherwise tested only with a
@@ -493,12 +606,29 @@ excluded trials with the reason for exclusion.
   access is enabled manually in System Settings > Privacy & Security > Camera, quit the terminal
   app (Cmd+Q) and reopen it before retrying. macOS privacy controls are never bypassed.
 - **Timing precision is limited.** The on-screen FPS is a smoothed display value. In the current
-  code, key presses are polled once per displayed frame via `cv2.waitKeyEx(1)`, so software latency
-  resolution is bounded by the frame interval. Camera-to-display latency is not measured. OpenCV's GUI is not a validated
-  timing system for psychophysics; precise timing claims would need external validation.
-- **Nothing is logged yet.** Phase 1 records nothing; all logging-based metrics depend on Phase 2.
+  code, key presses are polled once per displayed frame via `cv2.waitKeyEx(1)` (plus a drain of
+  queued keys), so the time a key waits before it is dequeued is bounded only by the poll window,
+  roughly one frame interval; this wait is not part of `system_latency_s`, which is software
+  latency only. OpenCV gives no
+  event timestamp, no key-up event and no repeat flag, so the physical press time is unknown. The
+  perceived frame and display and capture-to-display latency are not measured. `time.monotonic`
+  is believed, unverified, not to advance during system sleep; the summary tool flags a
+  wall-clock mismatch above 2 s. OpenCV's GUI is not a validated timing system for psychophysics;
+  precise timing claims would need external validation.
+- **Key input depends on window focus and keyboard layout.** Keys reach the app only while the
+  OpenCV window has keyboard focus; HighGUI has no focus property, so lost presses are not
+  detectable by the app. F is recognised by the character produced, which depends on the layout
+  and modifiers; non-Latin input sources may never produce f. A held key cannot be told apart from
+  rapid taps and yields more than one selection if the OS initial key-repeat delay is at least the
+  refractory period; the app does not read the key-repeat settings.
+- **Session log durability and meaning.** A committed selection survives an app crash, not a
+  power loss. SIGTERM, SIGHUP, SIGKILL or power loss leave a file without `session_end` (reported
+  as incomplete). Failed read attempts are not dropped frames. Phase 2 loop intervals include
+  logging overhead and are not comparable with the Phase 1 viewer. `WINDOW_AUTOSIZE` may make the
+  window larger than the screen at high resolutions (remedy: `--width` / `--height`).
 - **Single developer and self-testing.** The developer writes the code and is the first test
-  subject; expectation effects and bias are possible. Participants cannot be blind to visible
+  subject; the planned Phase 2 check is a single-session self-test on a single machine, so
+  expectation effects and bias are possible. Participants cannot be blind to visible
   assistance.
 - **Single hardware and OS configuration.** Only an Apple M4 with macOS 27.0.1 is in use; results
   may not generalize to other machines or cameras.
@@ -574,7 +704,8 @@ perform brain stimulation or any clinical procedure.
    analysis is avoided (Simmons et al., 2011).
 6. **Version the protocol.** This plan and every protocol under `experiments/` are version
    controlled with Git and carry a version number and change history. Each session log records the
-   protocol version and the software commit used.
+   protocol version and the software commit used (Phase 2 developer self-test files record this
+   plan's version, with `protocol_id` and `protocol_version` null because no protocol exists yet).
 7. **Record deviations.** Any deviation from the protocol (date, description, reason, expected
    impact) is recorded in a deviation log next to the protocol and reported with the results.
 8. **No simulations presented as experiments.** Synthetic or fake data are used only to test code
@@ -641,3 +772,4 @@ only; no identifiers or page numbers are given here.
 | --- | --- | --- |
 | 0.1 | 2026-11-22 | First draft, revised the same day after an internal scientific-integrity review (threshold timing, reaction-time reference event, test-coverage wording, two verified references added), then after a cross-document consistency review (pilot ethics wording aligned with `CLAUDE.md`), then aligned with the Phase 1 code revision that followed the code review (read timeout, device enumeration, window-loop tests). No data collected. Phase 1 at verification level 2. |
 | 0.1.1 | 2026-11-22 | Status update only, no change to the research design: Phase 1 reached verification levels 3 and 4 after the user's live run (live video, visible FPS indicator, Q/ESC exit). No FPS value recorded; no data collected. |
+| 0.1.2 | 2026-11-23 | Phase 2 implementation status: reticle, F-key proxy with refractory filter and local event log IMPLEMENTED at verification level 2 (hardware-free automated tests); levels 3 and 4 not reached; the camera test refactored with the owner's approval is back at level 2 until re-run. Added the operational definitions of the committed selection and of `system_latency_s`, the session file format `focusbci.session.v1`, the agent-access and retention rules, and the Phase 2 limitations. No change to hypotheses, thresholds or the experimental design. No data collected. |

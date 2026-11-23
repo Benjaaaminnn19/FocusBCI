@@ -1,0 +1,123 @@
+"""On-frame drawing shared by the FocusBCI apps: text labels, the heads-up display and the reticle.
+
+Every function draws into a BGR ``uint8`` frame in place. Nothing opens a window and nothing is
+saved. In OpenCV 5, ``putText`` thickness selects a font weight, so labels use one weight and a
+darkened backing box instead of a thick outline.
+"""
+
+from __future__ import annotations
+
+import cv2
+import numpy as np
+
+from src.selection.reticle import Reticle
+
+FONT = cv2.FONT_HERSHEY_SIMPLEX
+THICKNESS = 1  # one weight for drawing and measuring (OpenCV 5 maps thickness to font weight)
+WHITE = (255, 255, 255)
+GREEN = (80, 220, 80)
+
+RETICLE_IDLE_COLOR = (235, 235, 235)
+RETICLE_HIGHLIGHT_COLOR = (0, 200, 255)  # amber (BGR), not red
+RETICLE_OUTLINE_COLOR = (0, 0, 0)
+
+
+def format_fps(fps: float | None) -> str:
+    """FPS label; shows ``--`` until a real measurement exists."""
+    return "FPS: --" if fps is None else f"FPS: {fps:.1f}"
+
+
+def draw_label(frame: np.ndarray, text: str, x: int, baseline_y: int, scale: float, color: tuple[int, int, int]) -> None:
+    """Draw ``text`` on a darkened box so it stays legible on any background."""
+    (text_w, text_h), baseline = cv2.getTextSize(text, FONT, scale, THICKNESS)
+    pad = max(3, round(text_h * 0.35))
+    x0, y0 = max(0, x - pad), max(0, baseline_y - text_h - pad)
+    x1, y1 = min(frame.shape[1], x + text_w + pad), min(frame.shape[0], baseline_y + baseline + pad)
+    box = frame[y0:y1, x0:x1]
+    if box.size:
+        box[:] = cv2.convertScaleAbs(box, alpha=0.35)
+    cv2.putText(frame, text, (x, baseline_y), FONT, scale, color, THICKNESS, cv2.LINE_AA)
+
+
+def draw_hud(frame: np.ndarray, *, title: str, fps: float | None, controls: str, status: str | None = None) -> None:
+    """Title top-left, FPS top-right, controls bottom-left and an optional status bottom-right.
+
+    With ``status=None`` the result is pixel-identical to the Phase 1 camera-test overlay. If the
+    status label would overlap the controls (narrow frames), it is drawn on the line above them.
+    """
+    height, width = frame.shape[:2]
+    scale = max(0.45, min(1.0, width / 1280 * 0.7))
+    margin = max(8, int(width * 0.015))
+    top = margin + cv2.getTextSize("Ag", FONT, scale, THICKNESS)[0][1]
+
+    draw_label(frame, title, margin, top, scale, WHITE)
+
+    fps_text = format_fps(fps)
+    fps_w = cv2.getTextSize(fps_text, FONT, scale, THICKNESS)[0][0]
+    draw_label(frame, fps_text, width - margin - fps_w, top, scale, GREEN)
+
+    small = scale * 0.85
+    (controls_w, controls_h), bottom_baseline = cv2.getTextSize(controls, FONT, small, THICKNESS)
+    controls_y = height - margin - bottom_baseline
+    draw_label(frame, controls, margin, controls_y, small, WHITE)
+
+    if status is not None:
+        status_w = cv2.getTextSize(status, FONT, small, THICKNESS)[0][0]
+        status_x = width - margin - status_w
+        status_y = controls_y
+        if status_x < margin + controls_w + 2 * margin:
+            status_y = controls_y - controls_h - bottom_baseline - 2 * max(3, round(controls_h * 0.35))
+        draw_label(frame, status, max(margin, status_x), status_y, small, WHITE)
+
+
+Rect = tuple[int, int, int, int]
+"""``(x0, y0, x1, y1)`` with inclusive corners, as ``cv2.rectangle`` draws them."""
+
+
+def reticle_rects(reticle: Reticle, highlighted: bool) -> list[Rect]:
+    """The filled rectangles that make up the reticle: 4 crosshair arms, then 8 corner legs.
+
+    Arms leave a square gap around the centre. Corner legs form an L inside each corner of the ROI
+    box; highlighted legs are twice as thick.
+    """
+    m = min(reticle.frame_width, reticle.frame_height)
+    side = reticle.roi_side_px
+    cx, cy = reticle.center_px
+    x0, y0, x1, y1 = reticle.roi_box_px
+    bar = max(1, m // 240)
+    gap = max(1, side // 8)
+    arm = max(1, side // 4)
+    leg = max(2, side // 5)
+    corner = 2 * bar if highlighted else bar
+
+    by0, by1 = cy - bar // 2, cy - bar // 2 + bar - 1  # rows of the horizontal arms
+    bx0, bx1 = cx - bar // 2, cx - bar // 2 + bar - 1  # columns of the vertical arms
+    rects: list[Rect] = [
+        (cx - gap - arm, by0, cx - gap - 1, by1),
+        (cx + gap + 1, by0, cx + gap + arm, by1),
+        (bx0, cy - gap - arm, bx1, cy - gap - 1),
+        (bx0, cy + gap + 1, bx1, cy + gap + arm),
+    ]
+    right, bottom = x1 - 1, y1 - 1  # last column and row inside the half-open ROI box
+    for x_edge, x_dir in ((x0, 1), (right, -1)):
+        for y_edge, y_dir in ((y0, 1), (bottom, -1)):
+            x_leg, y_leg = x_edge + x_dir * (leg - 1), y_edge + y_dir * (leg - 1)
+            x_cor, y_cor = x_edge + x_dir * (corner - 1), y_edge + y_dir * (corner - 1)
+            rects.append((min(x_edge, x_leg), min(y_edge, y_cor), max(x_edge, x_leg), max(y_edge, y_cor)))
+            rects.append((min(x_edge, x_cor), min(y_edge, y_leg), max(x_edge, x_cor), max(y_edge, y_leg)))
+    return rects
+
+
+def draw_reticle(frame: np.ndarray, reticle: Reticle, highlighted: bool) -> None:
+    """Draw the reticle: a 1 px dark outline under every part, then the parts in the state colour.
+
+    Highlighted state (after an accepted F): amber colour and thicker corner marks, so the cue does
+    not rely on colour alone. Only filled rectangles are used (``cv2.line`` widths are not linear in
+    thickness in OpenCV 5). Drawing is clipped to the frame and never changes its shape or dtype.
+    """
+    color = RETICLE_HIGHLIGHT_COLOR if highlighted else RETICLE_IDLE_COLOR
+    rects = reticle_rects(reticle, highlighted)
+    for x0, y0, x1, y1 in rects:  # outlines first, so no outline covers another part's colour
+        cv2.rectangle(frame, (x0 - 1, y0 - 1), (x1 + 1, y1 + 1), RETICLE_OUTLINE_COLOR, thickness=-1)
+    for x0, y0, x1, y1 in rects:
+        cv2.rectangle(frame, (x0, y0), (x1, y1), color, thickness=-1)

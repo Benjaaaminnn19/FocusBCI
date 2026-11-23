@@ -167,6 +167,7 @@ class Camera:
         self._sleep = sleep
         self._capture: VideoCaptureLike | None = None
         self._resolution: tuple[int, int] | None = None
+        self._failed_reads = 0
 
     # -- properties --------------------------------------------------------
     @property
@@ -181,6 +182,17 @@ class Camera:
     @property
     def backend_name(self) -> str:
         return backend_label(self.config.resolved_backend())
+
+    @property
+    def failed_reads(self) -> int:
+        """Count of unsuccessful ``capture.read()`` calls inside :meth:`read` since the device was last opened.
+
+        Each failed call is followed by a 10 ms retry delay. Because a failed call may itself block,
+        the count is neither a stall duration (count x 10 ms is at most a lower bound) nor a count of
+        dropped frames. Warm-up attempts during :meth:`open` and backend exceptions are not counted.
+        The count is reset when ``open()`` opens a device and kept after ``release()``.
+        """
+        return self._failed_reads
 
     # -- lifecycle ---------------------------------------------------------
     def open(self) -> None:
@@ -223,6 +235,7 @@ class Camera:
 
         self._capture = capture
         self._resolution = (int(frame.shape[1]), int(frame.shape[0]))
+        self._failed_reads = 0
 
     def _open_failure(self, index: int, backend: int, where: str) -> CameraOpenError:
         devices = self._device_lister(backend)
@@ -274,6 +287,7 @@ class Camera:
             if ok and frame is not None and frame.size > 0:
                 return frame
             failures += 1
+            self._failed_reads += 1
             if self._clock() - start >= self.config.read_timeout_s:
                 raise CameraReadError(
                     f"The camera delivered no frames for {self.config.read_timeout_s:.1f} s "

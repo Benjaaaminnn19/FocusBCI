@@ -298,5 +298,51 @@ class CameraReleaseTests(unittest.TestCase):
         self.assertFalse(camera.is_open)
 
 
+class FailedReadsCounterTests(unittest.TestCase):
+    """Phase 2 addition: Camera.failed_reads counts unsuccessful read attempts inside read()."""
+
+    def test_counts_failed_reads_but_not_warm_up(self):
+        capture = FakeCapture(reads=[(False, None), (False, None), (True, FRAME)])  # 2 warm-up failures
+        camera, _ = make_camera(capture)
+        self.assertEqual(camera.failed_reads, 0)
+        camera.open()
+        self.assertEqual(camera.failed_reads, 0)
+        capture.reads = [(False, None), (False, None), (False, None), (True, FRAME)]
+        camera.read()
+        self.assertEqual(camera.failed_reads, 3)
+        camera.read()
+        self.assertEqual(camera.failed_reads, 3)
+
+    def test_counted_before_the_camera_is_reported_lost(self):
+        clock = FakeClock()
+        capture = FakeCapture(clock=clock, failed_read_cost_s=1.0)
+        camera, _ = make_camera(capture, CameraConfig(read_timeout_s=2.0), clock=clock)
+        camera.open()
+        capture.default_read = (False, None)
+        with self.assertRaises(CameraReadError):
+            camera.read()
+        self.assertEqual(camera.failed_reads, capture.read_count - 1)  # every read after warm-up failed
+
+    def test_kept_after_release_and_reset_by_the_next_open(self):
+        capture = FakeCapture()
+        camera, _ = make_camera(capture)
+        camera.open()
+        capture.reads = [(False, None), (True, FRAME)]
+        camera.read()
+        camera.release()
+        self.assertEqual(camera.failed_reads, 1)
+        camera.open()
+        self.assertEqual(camera.failed_reads, 0)
+
+    def test_backend_exception_is_not_counted(self):
+        capture = FakeCapture()
+        camera, _ = make_camera(capture)
+        camera.open()
+        capture.reads = [cv2.error("lost device")]
+        with self.assertRaises(CameraReadError):
+            camera.read()
+        self.assertEqual(camera.failed_reads, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

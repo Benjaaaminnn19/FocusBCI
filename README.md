@@ -1,6 +1,6 @@
 # FocusBCI
 
-Status (2026-11-22): experimental research platform at a very early stage. Phase 0 is done. Phase 1 (camera system) is done: its code is written, its automated tests pass, and on 2026-11-22 the user confirmed live video with a visible FPS indicator and a clean Q/ESC exit on the target Mac. Apart from the Phase 1 camera test, nothing described in this README (including everything under [Long-Term Vision](#long-term-vision) and every phase after Phase 1 in the [Research Roadmap](#research-roadmap)) exists yet.
+Status (2026-11-23): experimental research platform at a very early stage. Phase 0 is done. Phase 1 (camera system) is done: its code is written, its automated tests pass, and on 2026-11-22 the user confirmed live video with a visible FPS indicator and a clean Q/ESC exit on the target Mac. Phase 2 (target selection: fixed central reticle, the F key as an experimental proxy, local session logging) is implemented and passes hardware-free automated tests (verification level 2 only); it has not yet opened the camera on the device (the only real-machine run, from Claude Code, stopped at the camera with exit code 4) and has not been confirmed by the user, so Phase 2 is **not complete**. The camera test was refactored for Phase 2 and stands at level 2 again until the user re-runs it. Apart from these two applications and the session summary tool, nothing described in this README (including everything under [Long-Term Vision](#long-term-vision) and every phase after Phase 2 in the [Research Roadmap](#research-roadmap)) exists yet.
 
 ## Project documents
 
@@ -19,7 +19,12 @@ Its long-term question is how technology might interact with specific processes 
 
 FocusBCI is meant to be **open, modular, extensible and evolving**. There is no fixed number of functions and no definitive scientific architecture. The aim is to add new ideas over time without rebuilding the application, but each one goes through a documented lifecycle (see [Idea lifecycle](#idea-lifecycle)) before anything is integrated.
 
-What exists today is small: the code for a local camera test intended to show live video with a measured frame rate (Phase 1). It passes hardware-free automated tests, and on 2026-11-22 the project owner ran it on the real camera and confirmed live video with a visible FPS indicator and a clean exit with Q or ESC. Everything else is planned, tentative or speculative, and is labelled as such.
+What exists today is small:
+
+- **Phase 1:** a local camera test that shows live video with a measured frame rate. On 2026-11-22 the project owner ran it on the real camera and confirmed live video with a visible FPS indicator and a clean exit with Q or ESC. Its code has since been refactored to share helpers with Phase 2, so the refactored version is back at verification level 2 until the owner runs it again.
+- **Phase 2 (verification level 2 only):** a target-selection application with a fixed central reticle and the F key as an experimental proxy for a voluntary focus intention, which logs timing and F-key events to a local session file, plus a tool that validates and summarises such a file. It passes hardware-free automated tests; it has not been seen working on the device.
+
+Everything else is planned, tentative or speculative, and is labelled as such.
 
 ### Evidence labels
 
@@ -53,7 +58,7 @@ The motivation is to find out, one step at a time and with measurable outcomes, 
 
 The scenario breaks down into separate hypotheses, summarized below; the authoritative formulations are the numbered hypotheses in `RESEARCH_PLAN.md`. All three are labelled **HYPOTHESIS**: none has been tested, no results exist, and thresholds and analyses are to be fixed in advance, as `RESEARCH_PLAN.md` describes, before any data is collected.
 
-- **Target identification** (Phases 2 and 3, tentative; `RESEARCH_PLAN.md` H-T1 and H-T2). When the intended object is placed under a fixed central reticle and the F key is pressed, a local object detector identifies that object.
+- **Target identification** (Phase 2 in progress, Phase 3 tentative; `RESEARCH_PLAN.md` H-T1 and H-T2). When the intended object is placed under a fixed central reticle and the F key is pressed, a local object detector identifies that object.
   - Measured: the proportion of F-key selections in which the detected object matches the instructed target, and the time from key press to identification.
   - Not supported if: the match rate does not reach the minimum set in advance.
 - **Target-specific assistance** (Phases 4 and 5, tentative; `RESEARCH_PLAN.md` H-P1 to H-P4, tested two-sided because assistance could also hurt performance). In a defined visual task, at least one candidate assistance (highlighting, magnification, contrast enhancement or de-emphasis of distractors) improves performance compared with a no-assistance control condition.
@@ -63,7 +68,7 @@ The scenario breaks down into separate hypotheses, summarized below; the authori
   - Measured: offline classification accuracy on cue-labelled trials, compared with chance level estimated, for example, by permutation testing.
   - Not supported if: accuracy does not exceed chance under the test specified in advance.
 
-The project starts fully non-invasive and with a **keyboard proxy**: in Phase 2 the F key is planned to stand in for a voluntary focus intention. This lets target selection, assistance and measurement be studied before any neural signal is involved. A key press is an explicit manual action. It is **not** detection of thoughts, and it must never be described as such.
+The project starts fully non-invasive and with a **keyboard proxy**: in Phase 2 the F key stands in for a voluntary focus intention (code written and tested without hardware, verification level 2; not yet tried on the device). This lets target selection, assistance and measurement be studied before any neural signal is involved. A key press is an explicit manual action. It is **not** detection of thoughts, and it must never be described as such.
 
 ## Long-Term Vision
 
@@ -78,17 +83,17 @@ Smart Lens / Eye Tracking
   -> Target-Specific Focus Assistance
 ```
 
-As a whole, this chain is **SPECULATIVE**. None of its components exists in this repository. The first prototype is planned to replace each stage with a non-invasive, locally running stand-in; so far only the camera input has code:
+As a whole, this chain is **SPECULATIVE**. None of its components exists in this repository. The first prototype is planned to replace each stage with a non-invasive, locally running stand-in; so far only the camera input (Phase 1) and the reticle, F-key proxy and event log (Phase 2, verification level 2 only) have code:
 
 | Conceptual stage | First non-invasive stand-in | Current state |
 | --- | --- | --- |
-| Visual input (not a stage of the chain; needed by every stand-in) | Mac camera, Python, OpenCV | Phase 1: done; live video confirmed by the user |
-| Smart lens / eye tracking | Fixed central reticle (crosshair) | Phase 2, tentative; not implemented |
+| Visual input (not a stage of the chain; needed by every stand-in) | Mac camera, Python, OpenCV | Phase 1: done; live video confirmed by the user on 2026-11-22 (pre-refactor code; the refactored camera test is at verification level 2 until re-run) |
+| Smart lens / eye tracking | Fixed central reticle (crosshair) | Phase 2: code written, hardware-free tests pass (verification level 2); not yet seen on the device; it knows nothing about what lies under it |
 | Visual target identification | Local object detector compatible with Apple Silicon | Phase 3, tentative; not implemented; model not chosen |
-| Brain–computer interface and voluntary intention classification | The F key as an experimental proxy | Phase 2, tentative; not implemented; not thought detection |
+| Brain–computer interface and voluntary intention classification | The F key as an experimental proxy | Phase 2: code at verification level 2; not yet tried on the device; a deliberate key press, not thought detection |
 | AI processing | Local processing of camera frames (detection and assistance logic), no cloud | Phases 3 and 4, tentative; not implemented |
 | Target-specific focus assistance | Candidate techniques such as highlighting, magnification, contrast enhancement or de-emphasis of distractors | Phase 4, tentative; not implemented; whether any of them helps is a HYPOTHESIS |
-| Measurement | Local event logging and metrics | Phases 2 to 5, tentative; not implemented |
+| Measurement | Local event logging and metrics | Phase 2: local session file (JSON Lines) and a descriptive summary tool, verification level 2; not yet used on the device. Metrics of Phases 3 to 5: tentative; not implemented |
 
 ### Registered research ideas
 
@@ -96,7 +101,7 @@ The catalogue lives in `IDEAS_BACKLOG.md`. The ideas below are its first entries
 
 | ID | Idea | Status | Notes |
 | --- | --- | --- | --- |
-| IDEA-000 | Voluntary Targeted Attention Interface | RESEARCHING | Has a research plan; Phase 1 groundwork has started. Nothing of the attention assistance exists yet. |
+| IDEA-000 | Voluntary Targeted Attention Interface | RESEARCHING | Has a research plan; Phase 1 is done and Phase 2 code is at verification level 2. Nothing of the attention assistance exists yet. |
 | IDEA-001 | Visual Perception & Neuroplasticity | PROPOSED | Whether specific perceptual training, sensory stimuli or assistive technologies produce measurable improvements in visual tasks. Any relevance to rehabilitation would be studied only where evidence and appropriate clinical supervision exist. It does not assume that myopia or astigmatism can be corrected, or that any form of blindness can be reversed, through brain training. No brain stimulation. |
 | IDEA-002 | AI-Assisted Cognitive Augmentation | PROPOSED | Whether AI-assisted interfaces could in future support voluntary attention, encoding, consolidation and retrieval of information, or adaptive learning. The long-term ambition, including bidirectional communication between brain and technology, is SPECULATIVE. It does not assume automatic IQ gains, perfect memory, direct transfer of knowledge or 100 % concentration. Implantable interfaces belong only to specialized clinical research by qualified institutions, never to this repository. |
 
@@ -136,7 +141,7 @@ Every idea follows these eight steps:
 
 Phase 1 records, saves and transmits nothing (see [Privacy](#privacy)).
 
-Verification status:
+Verification status (Phase 1):
 
 | Level | Status |
 | --- | --- |
@@ -146,6 +151,41 @@ Verification status:
 | 4. Observed and confirmed by the user | Done on 2026-11-22: live video, a visible FPS indicator and the window closing with Q or ESC. The FPS value was not reported and is not recorded. |
 
 Phase 1 counts as complete only when the user confirms live video with a visible FPS value and a clean exit with Q or ESC.
+
+**After the Phase 2 refactor.** With the owner's approval, the camera test's window, overlay and command-line helpers were moved to `src/ui/` so that Phase 2 can share them, and `Camera` gained a read-only `failed_reads` counter (purely additive). A test checks that the overlay is pixel-identical to Phase 1 (SHA-256 hashes recorded from the pre-refactor code), and the Phase 1 tests pass unchanged. The only user-visible change: argparse's error for a non-integer value now names `positive_int` / `non_negative_int` instead of `_positive_int` / `_non_negative_int` (exit code `2` unchanged). Because the code changed after the 2026-11-22 confirmation, the refactored camera test stands at **verification level 2** until the user runs it live once more; the level 4 confirmation above remains a record of the pre-refactor code.
+
+**Phase 2: Target selection** (`src/target_selection.py`; IMPLEMENTED at verification level 2 only). The application shows the live video with a fixed central reticle. Pressing F marks "I want to focus on what is under the reticle": the F key is an experimental proxy for a voluntary focus intention. It is a deliberate key press, **not** thought detection.
+
+- **Reticle:** a crosshair with a central gap plus L-shaped corner marks on a square region of interest (ROI) centred on the frame centre; the ROI side is 20 % of the shorter frame side (fixed, no option). Coordinates refer to the delivered, unmirrored frame, origin top-left. Phase 2 knows nothing about what lies in the ROI; object identity is planned for Phase 3.
+- **F key and feedback:** an accepted F turns the reticle amber with thicker corner marks for 0.4 s (one steady change, no flashing) and increments the `Selections: N` counter.
+- **Refractory rule:** an F event less than the refractory period after the previous F event of any kind (accepted or rejected) is rejected. The default of 500 ms is an engineering default for exploratory runs (`--refractory-ms`, 0 to 5000; 0 accepts every event); it must be frozen in a protocol before any confirmatory run of hypothesis H-T4. Every raw F event is logged, so data can be re-scored offline.
+- **Session log:** on by default, one local JSON Lines file per session under `data/sessions/` with per-frame timings, every F event and its decision, and allowlisted metadata (see [Session files and privacy](#session-files-and-privacy)). `--no-log` writes nothing.
+- **Definitions** (also stored in each file): a selection is *committed* once the write call carrying its complete record has returned (it survives an app crash, not a power loss). `system_latency_s = t_commit_s - t_key_s` covers the filter decision, building and serialising the record and one write. It is software latency only: it excludes OS input handling, the time the key waited in the queue, display latency and capture latency.
+- **Summary tool** (`src/session/summary.py`): validates a session file and prints a descriptive summary of that one session (see [How to Run](#how-to-run)).
+
+**Covered by hardware-free automated tests** (IMPLEMENTED at verification level 2 only: standard-library `unittest` with fakes from `tests/fakes.py` for the clock, the OpenCV GUI calls, the camera, git and the file writer; every session file a test writes is synthetic and goes to a temporary folder, and a guard checks that the real `data/sessions/` is untouched):
+
+- **Reticle, overlay and refractory filter** (`tests/test_selection.py`, `tests/test_ui.py`): reticle geometry and drawing; the placement of the status label; the refractory filter.
+- **Session writer and preflight** (`tests/test_event_log.py`): exclusive creation, mode 0600 under any umask, short writes, disk full, idempotent close, sync failure; the preflight checks.
+- **Metadata** (`tests/test_session_metadata.py`): the metadata allowlist and git failures.
+- **Summary tool** (`tests/test_session_summary.py`): every validator rule and the summary text.
+- **Application** (`tests/test_target_selection_app.py`): the display loop (write order and the latency path, the cap on keys handled per frame, feedback, frame-size change), every exit path including Ctrl+C during cleanup, `--no-log`, the exact record fields, and an identifier scan of every test session file.
+- **Shared code and Phase 1 regression** (`tests/test_ui.py`, `tests/test_camera.py`): the extraction contract and the pixel hashes; that the camera test writes no file; that no source file references OpenCV image or video writing APIs; `Camera.failed_reads`.
+
+The tests also pass with `-W error -X dev`. In a mutation check, each of a set of deliberately inserted plausible bugs (for example dropping the t0 subtraction, moving the frame write before the key pass, or not releasing the camera) was caught by the tests.
+
+**Not covered by any automated test** (to be checked by the user's live run): the real camera, the real Cocoa window and its keyboard focus, real key presses, macOS key repeat and real disk errors.
+
+Verification status (Phase 2):
+
+| Level | Status |
+| --- | --- |
+| 1. Code written | Done (2026-11-23) |
+| 2. Automated tests passed | Done (standard-library `unittest`, hardware-free) |
+| 3. Device/hardware verified | Not done. It needs the user's run from Terminal.app. A run from Claude Code on the development Mac (2026-11-23) passed the logging preflight with the real git, then could not open the camera, as expected (capture not authorized), and exited with code `4` without creating a session file. This is **not** device verification. |
+| 4. Observed and confirmed by the user | Not done. It needs the user to observe and confirm live video with the reticle, the F feedback and the Q/ESC exit. |
+
+No latency, frame rate or selection rate has been measured on the device, and no hypothesis has been tested. Phase 2 counts as complete only after all of these: the user re-runs the camera test from Terminal.app and confirms live video, FPS and Q/ESC exit (regression check after the refactor); the user runs `.venv/bin/python -m src.target_selection --lighting <level>` in Terminal.app, clicks the video window, waits about 10 s without presses, makes 5 slow single taps of F at least 1 s apart, holds F for about 2 s, waits about 2 s and presses Q, then reports the centred reticle, a highlight on each tap, how many counter increments the hold produced, the final counter, that all labels (including the bottom ones) were visible, and the printed file name; the agent runs the summary tool on that file and checks status complete with no errors, reason `quit_key`, exit code 0, accepted selections equal to the user's counter, rejected = raw - accepted, and the first F about 10 s after the first poll; and the user confirms explicitly.
 
 ## Architecture
 
@@ -160,26 +200,55 @@ FocusBCI/
 ├── src/
 │   ├── __init__.py
 │   ├── camera_test.py      # Phase 1 application: live window / headless probe
+│   ├── target_selection.py # Phase 2 application: reticle, F key, session log
+│   ├── ui/                 # shared by both applications
+│   │   ├── __init__.py
+│   │   ├── cli.py          # shared exit codes, argument types, error messages
+│   │   ├── overlay.py      # labels, heads-up display, reticle drawing
+│   │   └── window.py       # quit keys, window-close detection, GuiError
+│   ├── selection/          # standard library only
+│   │   ├── __init__.py
+│   │   ├── focus_key.py    # F-key proxy and refractory filter
+│   │   └── reticle.py      # Reticle (ROI geometry)
+│   ├── session/            # standard library only
+│   │   ├── __init__.py
+│   │   ├── schema.py       # session file format and definitions
+│   │   ├── event_log.py    # session file writer and preflight
+│   │   ├── metadata.py     # allowlisted software, platform and git metadata
+│   │   └── summary.py      # validator and descriptive summary tool
 │   └── vision/
 │       ├── __init__.py     # public API of the vision subpackage
 │       ├── camera.py       # Camera, CameraConfig, list_cameras, camera errors
 │       └── fps.py          # FpsMeter
 ├── data/
-│   └── sessions/           # private experimental data, git-ignored (.gitkeep only)
+│   └── sessions/           # local session files, git-ignored (only .gitkeep is tracked)
 ├── experiments/            # future independent prototypes and protocols
 └── tests/
     ├── __init__.py
+    ├── fakes.py            # fake clock, GUI, camera, git runner and file writer
     ├── test_camera.py
     ├── test_fps.py
-    └── test_camera_test_app.py
+    ├── test_camera_test_app.py
+    ├── test_ui.py
+    ├── test_selection.py
+    ├── test_event_log.py
+    ├── test_session_metadata.py
+    ├── test_session_summary.py
+    └── test_target_selection_app.py
 ```
 
 ### Modules
 
-- **`src/vision/camera.py`**: the reusable camera interface. `CameraConfig` holds and validates the settings (device index, requested width and height, backend, startup timeout, read timeout). `Camera` opens the device, waits for the first valid frame, returns BGR frames from `read()` and releases the device. `open()` and `release()` are idempotent, and `Camera` works as a context manager. `list_cameras()` lists the cameras a backend can see without opening them (OpenCV 5 device enumeration; it returns `None` when enumeration is unavailable). Errors are raised as `CameraError` (the base class, also raised by `read()` before `open()`), `CameraOpenError` (device not opened, for example because of permission or because it is busy, or no frame during startup), its subclass `CameraNotFoundError` (enumeration shows no camera at that index) and `CameraReadError` (an open device stopped delivering frames). The capture factory, device lister, clock and sleep function can be injected, which is what lets the tests run without hardware. This module contains no window or GUI code.
+- **`src/vision/camera.py`**: the reusable camera interface. `CameraConfig` holds and validates the settings (device index, requested width and height, backend, startup timeout, read timeout). `Camera` opens the device, waits for the first valid frame, returns BGR frames from `read()` and releases the device. `open()` and `release()` are idempotent, and `Camera` works as a context manager. `list_cameras()` lists the cameras a backend can see without opening them (OpenCV 5 device enumeration; it returns `None` when enumeration is unavailable). Errors are raised as `CameraError` (the base class, also raised by `read()` before `open()`), `CameraOpenError` (device not opened, for example because of permission or because it is busy, or no frame during startup), its subclass `CameraNotFoundError` (enumeration shows no camera at that index) and `CameraReadError` (an open device stopped delivering frames). The read-only `failed_reads` property counts unsuccessful read calls (they are retried every 10 ms; this is not a count of dropped frames). The capture factory, device lister, clock and sleep function can be injected, which is what lets the tests run without hardware. This module contains no window or GUI code.
 - **`src/vision/fps.py`**: `FpsMeter`, which measures the real rate at which its `tick()` is called (once per processed frame), based on `time.monotonic`. It has no dependency on OpenCV.
 - **`src/vision/__init__.py`**: re-exports the public names of the vision subpackage.
-- **`src/camera_test.py`**: the Phase 1 application. It handles command-line options, the live window and its overlay, the headless probe, keyboard and window-close handling, error messages and exit codes. It depends on `src/vision`; nothing in `src/vision` depends on it.
+- **`src/ui/`**: code shared by both applications. `overlay.py` draws the FPS label, text labels, the heads-up display (without a status line it is pixel-identical to the Phase 1 overlay) and the reticle, using filled rectangles only. `window.py` holds `GuiError`, the quit keys and window-close detection. `cli.py` holds the shared exit codes `0`, `3`, `4` and `130`, the integer argument types and the camera and GUI error messages, including the host-app hint for permission problems.
+- **`src/selection/`**: `reticle.py` (`Reticle`, `ROI_FRACTION`) computes the reticle and ROI geometry; `focus_key.py` (`FOCUS_KEYS`, `FocusKeyFilter`, `REFRACTORY_RULE`) recognises F and f and applies the refractory rule. Standard library only.
+- **`src/session/`**: `schema.py` defines the session file format `focusbci.session.v1`, its required fields and the stored definitions; `event_log.py` holds the session file writer (`SessionLog`), the writer used with `--no-log` (`NullSessionLog`) and the preflight (`prepare_sessions_dir`); `metadata.py` collects the allowlisted software, platform and git metadata; `summary.py` is the validator and summary tool. Standard library only.
+- **`src/camera_test.py`**: the Phase 1 application. It handles command-line options, the live window, the headless probe, keyboard and window-close handling, error messages and exit codes. It imports its window, overlay and command-line helpers from `src/ui/` and re-exports the same objects; its behaviour, options and exit codes are unchanged.
+- **`src/target_selection.py`**: the Phase 2 application: command-line options, the display loop with the reticle, F-key handling and feedback, the session log and exit codes (including `5`, session log error).
+
+Layering: the applications depend on `src/ui`, `src/selection`, `src/session` and `src/vision`. `src/ui` depends on OpenCV, NumPy, `src/selection` and `src/vision` (camera errors), never on `src/session` or an application. `src/selection` and `src/session` use the standard library only, and `src/vision` has no window code. No module is named `logging` or `select`, which would shadow the standard library.
 
 Phase 1 data flow:
 
@@ -190,15 +259,25 @@ cv2.VideoCapture (AVFoundation)
    -> draw_overlay() / imshow / waitKeyEx src/camera_test.py    (window, Q/ESC/close)
 ```
 
+Phase 2 data flow (per loop iteration):
+
+```text
+Camera.read()                              src/vision/camera.py      (BGR frame)
+   -> draw_reticle() / draw_hud()          src/ui/overlay.py         (reticle, labels, counter)
+   -> imshow / waitKeyEx (up to 8 keys)    src/target_selection.py   (F, Q/ESC, close)
+   -> FocusKeyFilter.register()            src/selection/focus_key.py (accept or reject F)
+   -> SessionLog                           src/session/event_log.py  (focus_key, selection_commit, frame records)
+```
+
 ### How future modules plug in
 
-The structure is kept deliberately minimal. Only the separations Phase 1 needs exist today. Modules the project may need later include object detection, target selection, focus mode, eye tracking, visual assistance, machine learning, EEG processing, cognitive experiments, memory research, BCI integration and areas not yet imagined. None of them exists, and none is created before its phase or idea has been approved. The intended rules are:
+The structure is kept deliberately minimal. Only the separations Phases 1 and 2 need exist today. Modules the project may need later include object detection, focus mode, eye tracking, visual assistance, machine learning, EEG processing, cognitive experiments, memory research, BCI integration and areas not yet imagined. None of them exists, and none is created before its phase or idea has been approved. The intended rules are:
 
-- **New subpackages only when a phase needs them.** A future phase adds its own subpackage under `src/` (for example for target selection or object detection) at the point where that phase is authorised and actually requires it. There are no empty placeholder packages and no plugin framework.
-- **Frames are the shared boundary.** Consumers get frames through `Camera.read()`, and the application loop depends only on a minimal `read() -> frame` interface (the `FrameSource` protocol in `src/camera_test.py`). The intent is that later modules process frames without changing capture code.
+- **New subpackages only when a phase needs them.** A future phase adds its own subpackage under `src/` (for example for object detection) at the point where that phase is authorised and actually requires it, as Phase 2 did with `src/selection/` and `src/session/`. There are no empty placeholder packages and no plugin framework.
+- **Frames are the shared boundary.** Consumers get frames through `Camera.read()`, and each application loop depends only on a minimal `read() -> frame` interface (the `FrameSource` protocol in `src/camera_test.py`, `SelectionFrameSource` in `src/target_selection.py`). The intent is that later modules process frames without changing capture code.
 - **Prototypes start in `experiments/`.** New ideas are first built as independent prototypes under `experiments/` (lifecycle step 6), separate from `src/`. They move into `src/` only if step 8 justifies integration.
 - **Hardware stays injectable.** New hardware-dependent code should follow the camera's pattern (injectable device factory and clock), so that it can be tested automatically without the device.
-- **Data stays local.** Session data written by future phases goes under `data/sessions/`, which is git-ignored.
+- **Data stays local.** Session data (Phase 2 and later) goes under `data/sessions/`, which is git-ignored.
 
 ## Requirements
 
@@ -208,6 +287,7 @@ The structure is kept deliberately minimal. Only the separations Phase 1 needs e
 - **Python packages** (pinned in `requirements.txt`):
   - `opencv-python==5.1.0.95`: camera capture (AVFoundation) and the GUI window (Cocoa). The full package is needed, not `opencv-python-headless`, because the live window uses `cv2.imshow`.
   - `numpy==2.5.5`: installed as a dependency of OpenCV and pinned for reproducibility.
+- **Git** (target selection with logging on, inside a git work tree): run locally and read-only to confirm that session files are git-ignored and to record the commit hash. If git cannot confirm this, the program exits with code `5` before opening the camera (`--no-log` runs without git).
 - **No other dependencies.** The tests use the standard-library `unittest`; pytest is not required.
 
 ## Installation
@@ -236,7 +316,7 @@ All commands run from the repository root.
    .venv/bin/python --version
    ```
 
-4. Run the automated tests. They are hardware-free, using a fake capture device and a fake clock, so they need no camera or camera permission:
+4. Run the automated tests. They are hardware-free, using a fake capture device, a fake clock, fake OpenCV window calls and a fake git runner, so they need no camera or camera permission; the session files they write are synthetic and go to a temporary folder:
 
    ```bash
    .venv/bin/python -m unittest discover -s tests -v
@@ -256,7 +336,7 @@ Run from the repository root, in **Terminal.app** or another terminal app that h
 .venv/bin/python src/camera_test.py
 ```
 
-The first form runs the file as a module of the `src` package. The second runs it as a script; the file then adds the repository root to the import path itself, so the `src.vision` imports still resolve.
+The first form runs the file as a module of the `src` package. The second runs it as a script; the file then adds the repository root to the import path itself, so the `src` package imports (`src.ui`, `src.vision` and, for target selection, `src.selection` and `src.session`) still resolve.
 
 **Headless check.** This reads 90 frames without opening any window, prints the measured capture rate and exits. It still needs camera permission:
 
@@ -281,7 +361,7 @@ Options:
 
 At start the program prints the camera index and backend it is opening. Once the camera has delivered a first frame, it prints the delivered resolution (and a note if it differs from a requested `--width`/`--height`). When the live window is quit normally, it prints the last measured display-loop rate, if one exists. If the camera was opened, it prints `Camera released.` on exit; if the camera never opened, it does not.
 
-Exit codes:
+Exit codes of the camera test (it never returns `5`):
 
 | Code | Meaning |
 | --- | --- |
@@ -292,13 +372,72 @@ Exit codes:
 | `4` | Camera error (no camera at that index, device could not be opened, no frames, or frames stopped). |
 | `130` | Interrupted with Ctrl+C. |
 
-The exit paths of the program are covered by automated tests with a fake camera and a fake window. On the real device only quitting with Q or ESC has been observed (by the user, 2026-11-22); the exit codes themselves were not reported.
+The exit paths of the program are covered by automated tests with a fake camera and a fake window. On the real device only quitting with Q or ESC has been observed (by the user, 2026-11-22, before the Phase 2 refactor); the exit codes themselves were not reported.
+
+**Target selection (Phase 2; verification level 2 only; the camera has not yet been opened by it on the device).** Either `.venv/bin/python -m src.target_selection` or `.venv/bin/python src/target_selection.py` works. Examples:
+
+```bash
+.venv/bin/python -m src.target_selection --lighting typical
+```
+
+```bash
+.venv/bin/python -m src.target_selection --no-log            # practice run: writes nothing
+```
+
+```bash
+.venv/bin/python -m src.target_selection --refractory-ms 300
+```
+
+Options (there are no participant, notes or log-folder options):
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--camera-index N` | `0` | Camera device index (integer >= 0). |
+| `--width W` / `--height H` | none | Requested frame size (positive integers, given together); the device may ignore it. |
+| `--refractory-ms MS` | `500` | Reject an F event closer than MS milliseconds to the previous F event, accepted or rejected (0 to 5000; 0 accepts every event). |
+| `--lighting LEVEL` | `unspecified` | Room lighting recorded in the session file: `dim`, `typical`, `bright` or `unspecified` (the research plan lists lighting as a Phase 2 variable to record; no free text). |
+| `--no-log` | off | Write nothing: no folder, no git call, no file. |
+
+At start the program says whether logging is on and what is and is not written, reminds you to click the video window, and prints the camera index, backend and delivered resolution and, when logging, the session file's repository-relative path. At exit it prints the number of accepted selections out of all F events, the last smoothed display-loop rate (display only, never logged) and, when logging, the session file path, the summary command and the `rm` command that deletes the file.
+
+What to observe in a live run (none of this has been observed on the device yet): live video with the reticle at the centre; the title `FOCUSBCI — TARGET SELECTION` top-left and the FPS label top-right; `F: select   Q / ESC: quit` bottom-left and `Selections: N | Log: on` (or `off`) bottom-right, moved above the controls on narrow frames; on each accepted F the reticle turns amber for 0.4 s and the counter increases; Q or ESC ends the session.
+
+Exit codes of target selection (the first failure decides the code; a later log failure only prints a secondary message):
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Normal end (Q, q or ESC, or the window was closed). |
+| `1` | Unexpected error (a Python traceback is shown; a `session_end` record with reason `unexpected_error` is written first when possible). |
+| `2` | Invalid command-line arguments. |
+| `3` | Window/GUI error. |
+| `4` | Camera error. |
+| `5` | Session log error: the preflight refused, or the session file could not be created, written, synced or closed. |
+| `130` | Interrupted with Ctrl+C. |
+
+These exit paths are covered by automated tests with fakes. On the real machine only exit code `4` has been seen, in a run from Claude Code, where the camera cannot be opened; no exit from a live session has been observed.
+
+**Session summary.** This validates one session file and prints a summary of it:
+
+```bash
+.venv/bin/python -m src.session.summary data/sessions/<file>.jsonl
+```
+
+It checks the schema, record order and time order, field types, finite numbers, event times, selection records and their commits, frame-index continuity, counts against records, a wall-clock versus monotonic-clock mismatch above 2 s, a truncated last line and a missing `session_end`. It prints a `DESCRIPTIVE ONLY` header, the status (complete, incomplete or invalid), any issues, the counts, the exposure time (last poll minus first poll), the time of the first F after the first poll, a mean display-loop rate from the frame timestamps, and n / min / median / max of the loop interval, the time blocked in `camera.read`, `imshow` plus the first `waitKeyEx`, the system latency, the poll window of rank-0 F events and the gap of rejected F events. It prints no percentiles, thresholds, hypothesis tests, wall-clock fields or folders. Exit codes: `0` parsed (complete or incomplete), `2` invalid arguments, `5` invalid or unreadable file.
+
+### Session files and privacy
+
+- **What is written.** Unless `--no-log` is given, each run writes one file, `data/sessions/session_<YYYYMMDDTHHMMSSZ>_<6 hex>.jsonl` (UTC start time to the second in the name). It is created exclusively (never overwritten) with mode 0600; `data/sessions/` is created with mode 0700 only if it is missing, and an existing folder keeps its permissions. The format `focusbci.session.v1` is ASCII JSON Lines with the record types `session_start`, `frame`, `focus_key`, `selection_commit`, `reticle` (only when the frame size changes) and `session_end`. All times are seconds since the monotonic clock reading at file creation; the UTC wall clock is stored only at start and end, to the second. `session_start` holds allowlisted metadata only, for example a random session id, the session kind (developer self-test) and analysis role (exploratory), the configuration (including the refractory period and lighting), the stored definitions, the git commit hash and two booleans (tracked changes, untracked files), the Python, OpenCV and NumPy versions, the OS name, macOS version and machine type, the camera backend and delivered resolution, and the reticle geometry.
+- **What is never written.** Images, pixel values, video, device names, hostname, username, absolute paths, environment variables, exception text (it goes to stderr only), key codes other than F/f, participant data and free text.
+- **Preflight.** Before the camera opens, the program exits with code `5` (it does not continue without logging) if `data/` or `data/sessions/` is a symbolic link or not a folder, resolves outside the repository or is not writable, or, inside a git work tree, if git cannot confirm that session files are git-ignored (an unknown answer also refuses). Git runs locally and read-only.
+- **Retention and deletion.** Self-test session files stay local until the owner decides after the Phase 2 report. Delete one with `rm data/sessions/<file>` (the exact command is printed at exit). Note that `git clean -x` or `git clean -X` would also delete session files.
+- **AI agents.** AI agents may run the summary tool on real session files and read only its aggregate output; they never read, `cat` or `grep` the raw files in `data/sessions/`, and files of future participants are never read by agents, because whatever an agent reads is sent to the model provider's servers.
+- **Cloud sync.** According to the owner, the development copy of the repository is not synced to iCloud or another cloud service (not checked by the agent).
 
 ## Camera Permissions
 
 On macOS, camera access is granted to the **app that launched Python**, such as Terminal, not to Python itself.
 
-- **First run.** The first time you run the camera test from Terminal, macOS shows a camera-permission dialog. Click **Allow**, then run the command again.
+- **First run.** The first time a FocusBCI program (the camera test or target selection) opens the camera from a given terminal app, macOS shows a camera-permission dialog; the permission belongs to that terminal app, so it covers both programs. Click **Allow**, then run the command again.
 - **Manual setting.** You can also enable the app in **System Settings > Privacy & Security > Camera**. If you change this setting while the app is open, quit it completely (Cmd+Q) and reopen it before trying again.
 - **Launching from Claude Code.** On the development Mac, Python was launched from Claude Code, the AI agent's shell inside the Claude desktop app. macOS attributed the camera request to the Claude Code command-line bundle, which declares no camera usage description. OpenCV reported "not authorized to capture video (status 0)" and the device was not opened. **Run the live test from Terminal.app** (Applications > Utilities > Terminal) or from another terminal app that you grant camera access to. When the program detects that it was launched from Claude Code, its error message says so.
 - **Never bypass privacy controls.** Do not try to work around macOS privacy controls. Grant access only through the system dialog or System Settings.
@@ -315,38 +454,47 @@ If the camera cannot be opened on macOS, the program prints the likely host app 
 
 | Input | Effect |
 | --- | --- |
+| `F` or `f` (target selection only) | Select the target under the reticle: an experimental proxy for a voluntary focus intention, not thought detection. Accepted unless it follows the previous F event by less than the refractory period. |
 | `Q` or `q` | Quit (the video window must have keyboard focus). |
 | `ESC` | Quit (the video window must have keyboard focus). |
 | Closing the video window | Quit. |
 | `Ctrl+C` in the terminal | Interrupt; the camera is still released and the program exits with code `130`. |
 
-Q and ESC are read by the OpenCV window, not by the terminal. Click the video window first so that it has keyboard focus. ESC works with any keyboard layout; on non-Latin layouts (for example Cyrillic) the physical Q key may produce another character and not quit. In every case the code releases the camera before the program exits. These controls are covered by tests with a fake window. On the real device the user confirmed on 2026-11-22 that the window closes with Q or ESC; closing the window with the mouse and Ctrl+C have not been reported.
+All keys are read by the OpenCV window, not by the terminal. Click the video window first so that it has keyboard focus; keys typed in the terminal go to the shell. OpenCV offers no keyboard-focus property, so presses made while the window lacks focus are lost without the program noticing. ESC works with any keyboard layout; F and Q are recognised by the character they produce, so they depend on the layout and modifier keys, and on non-Latin layouts (for example Cyrillic) the physical keys may produce other characters and not select or quit. In target selection, up to 8 queued keys are handled after each frame; other keys are only counted, never stored. OpenCV reports no key-up event and no repeat flag, so a held F cannot be told apart from rapid taps. In every case the code releases the camera before the program exits. These controls are covered by tests with a fake window. On the real device the user confirmed on 2026-11-22 that the camera test's window closes with Q or ESC (before the Phase 2 refactor); closing the window with the mouse and Ctrl+C have not been reported, and no control of target selection has been tried on the device.
 
 ## Current Limitations
 
-- **Real-device check covers the basics only.** On 2026-11-22 the user confirmed live video, a visible FPS indicator and the window closing with Q or ESC. Not reported: the FPS value, the probe output, closing the window with the mouse, minimizing it, and Ctrl+C on the real device.
-- **Tests use fakes only.** The automated tests replace the camera, clock and OpenCV window calls with fakes. They exercise the display loop and the program's exit paths, but not the real AVFoundation device, the real Cocoa window, window focus or real key presses.
-- **No camera access from Claude Code.** Capture was not authorized when Python was launched from Claude Code; the live test must be run from Terminal or another terminal app with camera access.
+- **Phase 1 real-device check covers the basics only.** On 2026-11-22 the user confirmed live video, a visible FPS indicator and the window closing with Q or ESC. Not reported: the FPS value, the probe output, closing the window with the mouse, minimizing it, and Ctrl+C on the real device. That check ran on the pre-refactor code; the refactored camera test has not been run live yet (verification level 2).
+- **Phase 2 is not verified on the device.** The reticle, the F-key handling and feedback, the session log and the summary of a real session have not been seen working on the device (verification level 2 only). No latency, frame rate or selection rate has been measured, and no hypothesis has been tested.
+- **Tests use fakes only.** The automated tests replace the camera, clock, OpenCV window calls, git and the file writer with fakes. They exercise the display loops and the programs' exit paths, but not the real AVFoundation device, the real Cocoa window, window focus, real key presses, macOS key repeat or real disk errors.
+- **No camera access from Claude Code.** Capture was not authorized when Python was launched from Claude Code; both live applications must be run from Terminal or another terminal app with camera access.
 - **Two different FPS measurements.** The on-screen FPS measures the whole display loop (read, overlay, show, key polling), not the camera's nominal frame rate. The probe measures the rate of frame reads without a window. Both depend on the device, its settings and system load, and no reference values are recorded in this repository.
 - **FPS appears after a delay.** `FPS: --` is shown until the first 0.5 s measurement window is complete.
 - **Requested resolution is not guaranteed.** The device may ignore `--width` and `--height`; the delivered resolution is printed when the camera opens.
 - **One camera at a time, selected by index.** Available cameras are listed only when the requested index does not exist; there is no separate listing command.
 - **Timeouts are not exposed as options.** The startup timeout (5 s) and the read timeout (2 s without frames) are defaults in `CameraConfig` and cannot be set from the command line.
 - **Window-close detection depends on OpenCV.** Closing the window with the mouse is detected through OpenCV's window-visibility property, which is trusted only after the window has been seen visible. On macOS, minimizing the window may also be reported as "not visible" and end the session (not yet verified).
-- **Window name in ASCII.** The overlay shows the title `FOCUSBCI — CAMERA TEST`, but the operating-system window name is `FOCUSBCI - CAMERA TEST`, because UTF-8 handling in the macOS title bar has not been verified.
+- **Window name in ASCII.** The overlays show the titles `FOCUSBCI — CAMERA TEST` and `FOCUSBCI — TARGET SELECTION`, but the operating-system window names are `FOCUSBCI - CAMERA TEST` and `FOCUSBCI - TARGET SELECTION`, because UTF-8 handling in the macOS title bar has not been verified.
+- **Window size.** The target-selection window uses OpenCV's autosize mode and may be larger than the screen at high camera resolutions; `--width` and `--height` are the remedy.
 - **Only macOS on Apple Silicon.** The automated tests have been run only on the development Mac (macOS, Apple Silicon). Other operating systems and architectures are untested.
-- **Nothing beyond the camera test exists.** There is no reticle, F-key handling, event logging, object detection, focus assistance, eye tracking, EEG processing or BCI integration. No experiment has been run and no experimental data exists.
+- **The F key is a motor proxy.** It measures a deliberate key press, not a neural signal, and is never thought detection.
+- **Key timing and key repeat.** Keys are polled once per frame (plus draining the queue); OpenCV gives no event timestamp, no key-up and no repeat flag, so the physical press time is unknown. A held F yields more than one selection if the OS initial key-repeat delay is at least the refractory period; the program does not read the key-repeat settings. The 500 ms refractory default is an engineering choice, not a validated value.
+- **Latency is software latency only.** `system_latency_s` excludes OS input handling, queueing, display and capture latency. The frame the user actually perceived and the capture-to-display latency are not measured; a key's `frame_index` is the last frame passed to `imshow` before the `waitKeyEx` call that returned the key, and no display offset is assumed.
+- **Other measurement limits.** `failed_read_attempts` counts unsuccessful read calls, not dropped frames. `time.monotonic` is believed, but not verified, not to advance during system sleep; the summary tool flags a wall-clock mismatch above 2 s. Loop intervals include logging overhead and are not comparable with the Phase 1 viewer.
+- **Durability.** A committed selection survives an app crash, not a power loss. SIGTERM, SIGHUP, SIGKILL or a power loss leave a file without `session_end`, which the summary tool reports as incomplete.
+- **What Phase 2 cannot answer.** The planned Phase 2 check is a single-developer, single-hardware, single-session exploratory self-test, so bias is possible. Hypothesis H-T4 cannot be tested until a protocol defines no-intent periods; user latency and missed selections need cues (Phase 5); target identity needs a detector (Phase 3). The built-in camera faces the user, so bringing an object under the reticle may be impractical (an open question from the research plan).
+- **Nothing beyond Phases 1 and 2 exists.** There is no object detection, focus assistance, eye tracking, EEG processing or BCI integration. No experiment has been run and no experimental data exists.
 - **Local repository only.** Git runs locally on branch `main` with no remote and no continuous integration; nothing has been published.
 
 ## Research Roadmap
 
-Each step is gated by validation of the previous one. Work does not move to the next phase automatically. **Everything after Phase 1 is tentative** and may change, be reordered or be dropped depending on results.
+Each step is gated by validation of the previous one. Work does not move to the next phase automatically. Phase 2 is implemented but not complete, and **everything after Phase 2 is tentative** and may change, be reordered or be dropped depending on results.
 
 | Phase | Scope | Status |
 | --- | --- | --- |
 | Phase 0: Environment inspection & initialization | Inspect the development environment and initialize the repository and virtual environment. | DONE |
-| Phase 1: Camera system | Live video, measured FPS, Q/ESC exit. | DONE (live video, visible FPS and Q/ESC exit confirmed by the user on 2026-11-22). |
-| Phase 2: Target selection (tentative) | Fixed central reticle (crosshair), the F key as an experimental proxy for a voluntary focus intention, local event logging (session files under `data/sessions/`, never committed). | Not started |
+| Phase 1: Camera system | Live video, measured FPS, Q/ESC exit. | DONE (live video, visible FPS and Q/ESC exit confirmed by the user on 2026-11-22); the camera test was refactored in Phase 2 and is at verification level 2 until the user re-runs it live. |
+| Phase 2: Target selection | Fixed central reticle (crosshair), the F key as an experimental proxy for a voluntary focus intention, local event logging (session files under `data/sessions/`, never committed). | IN PROGRESS: code written and hardware-free automated tests pass (verification levels 1 and 2, 2026-11-23). Device verification and the user's confirmation are pending; not complete. |
 | Phase 3: Visual object detection (tentative) | A local, Apple-Silicon-compatible detector to identify the object under the reticle. Model choice to be evaluated; weights are never committed. | Not started |
 | Phase 4: Focus mode (tentative) | Candidate target-specific assistance (for example highlighting, magnification, contrast enhancement or de-emphasis of distractors around the selected target) plus metrics. Which assistance helps, if any, is an open question. | Not started |
 | Phase 5: Pilot experiment (tentative) | A pilot experiment following `RESEARCH_PLAN.md`, still using the keyboard proxy. Requires informed consent and appropriate ethics review before any participant data is collected. | Not started |
@@ -362,7 +510,8 @@ Any of these tracks that involves people (for example EEG recordings) is subject
 
 ## Privacy
 
-- Phase 1 records, saves and transmits nothing. It processes frames in memory, runs locally and uses no network or cloud service. Its code contains no file-writing, recording or network calls; this is a property of the code, not something a test checks.
-- Experimental data is private by default. Everything under `data/` is git-ignored except the `.gitkeep` placeholders, and future session files under `data/sessions/` are never committed.
+- Phase 1 records, saves and transmits nothing. It processes frames in memory, runs locally and uses no network or cloud service. A test checks that the camera test writes no file, and another that no source file references OpenCV's image or video writing APIs; the absence of network calls is a property of the code, not something a test checks.
+- Phase 2 writes one local session file per run unless `--no-log` is given, and never stores images, pixel values or video (see [Session files and privacy](#session-files-and-privacy)). It runs locally, calls git only locally and read-only, and transmits nothing; the absence of network calls is again a property of the code, not something a test checks.
+- Experimental data is private by default. Everything under `data/` is git-ignored except the `.gitkeep` placeholders, and session files under `data/sessions/` are never committed.
 - Data from human participants may be collected only with their informed consent and after appropriate ethics review, and is kept local.
 - `.gitignore` also excludes the virtual environment, caches, editor folders, `.env` and other local or sensitive configuration, keys, temporary files and logs, camera recordings and captures, video files, and downloaded or generated model weights.
