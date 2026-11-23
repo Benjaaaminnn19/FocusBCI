@@ -1,11 +1,13 @@
 # FocusBCI Research Plan
 
 **Track:** IDEA-000, Voluntary Targeted Attention Interface (idea status: RESEARCHING)
-**Plan version:** 0.1.2 (draft; internal integrity review only, no external scientific review; not pre-registered)
+**Plan version:** 0.1.3 (draft; internal integrity review only, no external scientific review; not pre-registered)
 **Date:** 2026-11-23
-**Data collected under this plan:** none
+**Data collected under this plan:** none under a protocol (no protocol exists yet). Two exploratory developer self-test sessions of Phase 2 (2026-11-23) exist only as local session files, which are never committed; they are not participant data and test no hypothesis.
 
-> This plan describes research that has **not been carried out yet**. It contains no results.
+> This plan describes research that has **not been carried out yet**. It contains no research
+> results: the only measured values in it are descriptive values from the two exploratory
+> developer self-test sessions of Phase 2 (2026-11-23), which test no hypothesis.
 > Every hypothesis below is untested by this project. The keyboard key F is an experimental
 > **proxy** for a voluntary focus intention; it is a deliberate key press, **not** detection of
 > thoughts or of any neural signal.
@@ -40,14 +42,15 @@ verified, (4) observed and confirmed by the user. Levels are never skipped or me
 | Phase | Name | Status |
 | --- | --- | --- |
 | Phase 0 | Environment inspection & initialization | DONE |
-| Phase 1 | Camera system (live video + measured FPS + Q/ESC exit) | DONE (live video, visible FPS and Q/ESC exit confirmed by the user on 2026-11-22); the camera test was refactored in Phase 2 and is back at level 2 until the user runs it live again |
-| Phase 2 | Target selection (central reticle + F key proxy + local event logging) | IN PROGRESS, not complete: code IMPLEMENTED at levels 1 and 2 (2026-11-23), not yet verified on the device; levels 3 and 4 need the user's live run |
+| Phase 1 | Camera system (live video + measured FPS + Q/ESC exit) | DONE (live video, visible FPS and Q/ESC exit confirmed by the user on 2026-11-22); the camera test refactored in Phase 2 was re-confirmed live by the user on 2026-11-23 |
+| Phase 2 | Target selection (central reticle + F key proxy + local event logging) | DONE (working target-selection app and a final selection counter of 6, matching the 6 logged selections, confirmed by the user on 2026-11-23); the items the user did not report are listed under level 4 below |
 | Phase 3 | Visual object detection (local, Apple-Silicon-compatible detector) | Tentative; not started |
 | Phase 4 | Focus mode (candidate target-specific assistance + metrics) | Tentative; not started |
 | Phase 5 | Pilot experiment following this plan, still using the keyboard proxy | Tentative; not started |
 
-Phases 3 to 5 are tentative, and each phase is gated by validation of the previous one; Phase 3
-does not start before Phase 2 is confirmed by the user.
+Phases 3 to 5 are tentative, and each phase is gated by validation of the previous one. Phase 2
+was confirmed by the user on 2026-11-23; Phase 3 has not started and needs the project owner's
+separate authorization and an approved model download.
 
 Phase 1 verification levels:
 
@@ -65,8 +68,10 @@ overlay is pixel-identical to Phase 1 (a test compares SHA-256 hashes recorded f
 pre-refactor code) and the Phase 1 tests are unchanged and pass. The only user-visible change:
 argparse's error for a non-integer value names `positive_int` / `non_negative_int` instead of
 `_positive_int` / `_non_negative_int` (exit code 2 unchanged). Because the code changed after the
-user's confirmation, the current camera test stands at level 2 until the user runs it live once
-more.
+user's confirmation, the refactored camera test fell back to level 2. On 2026-11-23 the user ran
+it live again from Terminal.app (`.venv/bin/python -m src.camera_test`) as a regression check and
+confirmed that it works (instructed checks: live video, the FPS indicator and closing with Q or
+ESC), so the current camera test is again at levels 3 and 4. No FPS value was reported.
 
 Phase 2 verification levels:
 
@@ -74,8 +79,17 @@ Phase 2 verification levels:
 | --- | --- |
 | 1. Code written | Reached: `src/target_selection.py`, `src/selection/` (reticle, F-key filter), `src/session/` (schema, event log, metadata, summary tool), `src/ui/` (shared overlay, window and CLI helpers). |
 | 2. Automated tests passed | **Reached on 2026-11-23:** hardware-free `unittest` suite (fakes in `tests/fakes.py`: clock, window, camera, git runner, faulty writer), passing, also with `-W error -X dev` and with plain `python -m unittest`. It covers the reticle geometry and drawing, the refractory filter, the session writer and the preflight, the metadata allowlist and git failures, every validator rule and the summary text, the app loop (write order, latency path, key-pass cap, feedback, frame-size change, every exit path, `--no-log`) and the extraction contract. Every test session file is synthetic and written to a temporary folder; a guard checks that the real `data/sessions/` is untouched. In a mutation check, each of a set of deliberately inserted plausible bugs was caught by the suite. Not covered: the real camera, the real window and its keyboard focus, real key presses, macOS key repeat, real disk errors. |
-| 3. Device/hardware verified | **Not reached.** Needs the user's live run from Terminal.app. On 2026-11-23 the agent ran `.venv/bin/python -m src.target_selection` from its own shell: the logging preflight passed with the real git (session files confirmed git-ignored), then the camera open failed as expected (macOS does not authorize capture from Claude Code), exit 4, and no session file was created. This is not device verification. |
-| 4. Observed and confirmed by the user | **Not reached.** Completion criterion: the user (a) re-runs `.venv/bin/python -m src.camera_test` in Terminal.app and confirms live video, FPS and Q/ESC exit; (b) runs `.venv/bin/python -m src.target_selection --lighting <level>`, clicks the video window, then: about 10 s without presses, 5 slow single taps of F at least 1 s apart, one hold of F for about 2 s, about 2 s wait, Q; (c) reports live video with the reticle at the centre, a highlight on each tap, the counter increments produced by the hold, the final counter, that all labels were visible, and the printed file name. The agent then runs the summary tool on that file and cross-checks status, end reason, exit code and counts; every value is reported as a single-session exploratory developer self-test. Phase 2 is complete only after the user's explicit confirmation. |
+| 3. Device/hardware verified | **Reached on 2026-11-23** through the user's own live runs from Terminal.app (see level 4). Established by the two session logs, read only through the summary tool: the app opened the real camera and the delivered resolution was 1920x1080; the display loop ran at about 30 frames/s (mean display-loop rate computed from frame timestamps, not the FPS shown on screen); both files are complete with no issues and ended with Q (`quit_key`, exit code 0); the session files are git-ignored. In session 2 the app logged the F events, applied the refractory filter and wrote the commit records. Earlier the same day the agent ran `.venv/bin/python -m src.target_selection` from its own shell: the logging preflight passed with the real git (session files confirmed git-ignored), then the camera open failed as expected (macOS does not authorize capture from Claude Code), exit 4, and no session file was created; that run was not device verification. |
+| 4. Observed and confirmed by the user | **Reached on 2026-11-23:** the user ran `.venv/bin/python -m src.camera_test` (regression check after the refactor) and `.venv/bin/python -m src.target_selection --lighting typical` in Terminal.app and confirmed that both live tests worked. In the first logged run (session 1, about 10 s, no F presses) the user quit after about 10 s without pressing F, so the F feedback could not have been observed in it. The user repeated the run with the full routine (session 2, about 34 s: click the video window, about 10 s without presses, 5 slow single taps of F at least 1 s apart, one hold of F for about 2 s, about 2 s wait, Q) and confirmed that the "Selections" counter ended at 6, which equals the 6 accepted selections in the log. Not reported, and therefore not recorded: the amber highlight with thicker corner marks on each tap, how many counter increments the hold produced, that every label, including the bottom ones, was visible (the user read the counter in the bottom-right status label, so at least that label was visible), the FPS value on screen, and the printed file name. Whether the user also made an unlogged (`--no-log`) practice run is unknown. |
+
+Phase 2 cross-check (`CLAUDE.md` section 13, Phase 2 completion record, item 3), made by the agent from the summary tool's
+output for both session files (no raw session file was read): status complete with no issues, yes
+(both sessions); end reason `quit_key`, yes (both); exit code 0, yes (both); accepted selections
+equal to the user's counter, 6 = 6 (session 2); rejected = raw - accepted, 29 = 35 - 6
+(session 2); first F about 10 s after the first poll, **no**: 18.4 s in session 2, because the
+user waited longer than the routine asked (a deviation from the routine, not an error). The
+descriptive values of both sessions, with the commit and plan-version notes, are under
+[Dependent Variables](#dependent-variables).
 
 ### Position in the idea lifecycle
 
@@ -169,16 +183,18 @@ Notes:
 - H-T4 is expected to be easy to satisfy with a keyboard. Its purpose is to establish a baseline
   for the Midas touch problem, against which any later selection method (dwell time, eye tracking,
   EEG) must be compared on the same metric.
-- H-T4 data in Phase 2 (IMPLEMENTED at level 2, hardware-free tests only): every raw F event is
+- H-T4 data in Phase 2 (IMPLEMENTED; hardware-free tests and the user's live runs of
+  2026-11-23, see [Status at a glance](#status-at-a-glance)): every raw F event is
   logged as a `focus_key` record with `accepted` and `reject_reason`, separately from the accepted
   selections, so data can be re-scored offline under another rule; the first and last poll times
   are logged, from which the summary tool derives the exposure time (last poll minus first poll).
   The Phase 2 app has no cues, so no-intent periods must be defined by a protocol before H-T4 can
   be tested. The refractory period (an F event less than it after the previous F event of any
   kind is rejected; default 500 ms, `--refractory-ms` 0 to 5000) is an engineering default for
-  exploratory runs and must be frozen in a protocol before any confirmatory H-T4 run.
-- H-T2 measures software latency only. Operational definitions (IMPLEMENTED at level 2, stored in
-  every session file under `definitions`): the **committed selection** is the moment the
+  exploratory runs and must be frozen in a protocol before any confirmatory H-T4 run (see the open
+  question on the refractory margin under [Current Limitations](#current-limitations)).
+- H-T2 measures software latency only. Operational definitions (IMPLEMENTED in Phase 2, see
+  [Status at a glance](#status-at-a-glance); stored in every session file under `definitions`): the **committed selection** is the moment the
   `os.write` call carrying the complete accepted `focus_key` line has returned (it survives an app
   crash, not a power loss; one `F_FULLFSYNC`, falling back to `fsync`, runs at close, never inside
   the loop); **`system_latency_s = t_commit_s - t_key_s`**, which covers the filter decision,
@@ -221,16 +237,16 @@ Notes:
 ### Current non-invasive pipeline (IDEA-000, Phases 1 to 5)
 
 Blocks in square brackets do not exist yet. The Phase 1 blocks and the three Phase 2 blocks
-(reticle, F-key proxy, event log) have code; the Phase 2 blocks are tested only with fakes
-(level 2) and have not been seen working on the device.
+(reticle, F-key proxy, event log) have code; the Phase 2 blocks are tested with fakes (level 2)
+and ran on the device in the user's live runs of 2026-11-23 (levels 3 and 4; see
+[Status at a glance](#status-at-a-glance) for what was and was not reported).
 
 ```text
   +---------------------------+
   | Camera device             |  Phase 1 | IMPLEMENTED (unit-tested with a fake capture
   | built-in camera, OpenCV,  |          | device and fake clock); real device opened
-  | AVFoundation backend      |          | on this Mac in the user's run (2026-11-22,
-  |                           |          | before failed_reads was added; that part
-  |                           |          | is at level 2)
+  | AVFoundation backend      |          | on this Mac in the user's runs (2026-11-22,
+  |                           |          | and 2026-11-23 after the Phase 2 refactor)
   +-------------+-------------+
                 |
                 v
@@ -238,15 +254,16 @@ Blocks in square brackets do not exist yet. The Phase 1 blocks and the three Pha
   | Frame (BGR) + live window |  Phase 1 | FPS meter, overlay, probe and window loop:
   | + measured FPS overlay    |          | IMPLEMENTED (unit-tested; window loop with a
   |                           |          | fake window); live video, FPS and Q/ESC exit
-  |                           |          | confirmed by the user (2026-11-22, before
-  |                           |          | the Phase 2 refactor; now at level 2)
+  |                           |          | confirmed by the user (2026-11-22);
+  |                           |          | re-confirmed after the Phase 2 refactor
+  |                           |          | (2026-11-23)
   +-------------+-------------+
                 |
                 v
   +---------------------------+
-  | Central reticle           |  Phase 2 | IMPLEMENTED at level 2 (unit-tested
-  | fixed square ROI at the   |          | with synthetic frames); not yet seen
-  | frame centre              |          | on the device
+  | Central reticle           |  Phase 2 | IMPLEMENTED (unit-tested with synthetic
+  | fixed square ROI at the   |          | frames); ran in the user's live runs
+  | frame centre              |          | (2026-11-23); not separately reported
   +-------------+-------------+
                 |
                 v
@@ -256,16 +273,18 @@ Blocks in square brackets do not exist yet. The Phase 1 blocks and the three Pha
                 |
                 v
   +---------------------------+
-  | F-key intention proxy     |  Phase 2 | IMPLEMENTED at level 2 (fake window);
-  | + refractory filter       |          | a key press, NOT a neural signal;
+  | F-key intention proxy     |  Phase 2 | IMPLEMENTED (fake window; real F presses
+  | + refractory filter       |          | logged in the user's live run, 2026-11-23);
+  |                           |          | a key press, NOT a neural signal;
   |                           |          | HYPOTHESIS (H-T2, H-T4), untested
   +-------------+-------------+
                 |
                 v
   +---------------------------+
-  | Event log                 |  Phase 2 | IMPLEMENTED at level 2 (fakes, temporary
-  | focusbci.session.v1       |          | folders); local files under
-  |                           |          | data/sessions/, never committed
+  | Event log                 |  Phase 2 | IMPLEMENTED (fakes, temporary folders;
+  | focusbci.session.v1       |          | two live session files, 2026-11-23);
+  |                           |          | local files under data/sessions/,
+  |                           |          | never committed
   +-------------+-------------+
                 |
                 v
@@ -281,12 +300,12 @@ knows nothing about what lies in the ROI; object identity comes with Phase 3.
 
 | Block | Phase | Implementation status | Evidence label | Location / how tested |
 | --- | --- | --- | --- | --- |
-| Camera device | 1 | Done; real device opened in the user's live run (level 3) | IMPLEMENTED (automated tests; user's live run) | `src/vision/camera.py`: `Camera`, `CameraConfig`, `list_cameras`, `CameraError` / `CameraOpenError` / `CameraNotFoundError` / `CameraReadError`; AVFoundation backend on macOS; waits for the first valid frame within a timeout; retries failed reads for up to 2 s before reporting the camera as lost; separates "no camera at this index" (device enumeration, no capture) from permission or busy errors; idempotent open/release; context manager; read-only `failed_reads` counter of unsuccessful read calls (added in Phase 2, additive, unit-tested only). Tested in `tests/test_camera.py` with an injected fake capture factory, device lister, clock and sleep. Real device opened in the user's live run on 2026-11-22. |
-| Frame + live window + FPS | 1 | Done; live video confirmed by the user (level 4, 2026-11-22); refactored in Phase 2, current code at level 2 until re-run | IMPLEMENTED (automated tests, the window loop with a fake window; user's live run of the pre-refactor code) | `src/vision/fps.py`: `FpsMeter` (frames / elapsed seconds over 0.5 s windows on `time.monotonic`, exponential smoothing across windows, `None` until a full window is measured). `src/camera_test.py` (shared overlay, window and CLI helpers in `src/ui/` since Phase 2): overlay title "FOCUSBCI — CAMERA TEST" top-left, FPS top-right ("FPS: --" until measured), "Q / ESC: quit" bottom-left; exits on Q, q, ESC or window close; headless `--probe-frames N` mode. Tested in `tests/test_fps.py` and `tests/test_camera_test_app.py` (fake window, fake camera; no real window or camera). On 2026-11-22 the user confirmed live video, a visible FPS indicator and the window closing with Q or ESC; the FPS value was not reported. |
-| Central reticle | 2 | Done at level 2; not yet seen on the device | IMPLEMENTED (hardware-free automated tests, level 2); engineering component, no research claim on its own | `src/selection/reticle.py` (`Reticle`, `ROI_FRACTION = 0.2`, no CLI option), drawn by `src/ui/overlay.py` (`reticle_rects`, `draw_reticle`; filled rectangles only): crosshair with a central gap plus L-shaped corner marks on a square ROI centred on `(w // 2, h // 2)`, side 20 % of the shorter frame side, half-open box `[x0, y0, x1, y1)` in the delivered, unmirrored frame (origin top-left). Shown by `src/target_selection.py` (window `FOCUSBCI - TARGET SELECTION`). Tested in `tests/test_selection.py`, `tests/test_ui.py` and `tests/test_target_selection_app.py` (synthetic frames, fake window). |
+| Camera device | 1 | Done; real device opened in the user's live runs (level 3; 2026-11-22, and 2026-11-23 after the Phase 2 refactor) | IMPLEMENTED (automated tests; user's live runs) | `src/vision/camera.py`: `Camera`, `CameraConfig`, `list_cameras`, `CameraError` / `CameraOpenError` / `CameraNotFoundError` / `CameraReadError`; AVFoundation backend on macOS; waits for the first valid frame within a timeout; retries failed reads for up to 2 s before reporting the camera as lost; separates "no camera at this index" (device enumeration, no capture) from permission or busy errors; idempotent open/release; context manager; read-only `failed_reads` counter of unsuccessful read calls (added in Phase 2, additive, unit-tested; both live target-selection sessions of 2026-11-23 logged 0 failed read attempts, so no non-zero count has been recorded on the device; non-zero counts are covered only by the tests). Tested in `tests/test_camera.py` with an injected fake capture factory, device lister, clock and sleep. Real device opened in the user's live run on 2026-11-22 and, with the refactored code, in the user's live runs on 2026-11-23. |
+| Frame + live window + FPS | 1 | Done; live video confirmed by the user (level 4, 2026-11-22); refactored in Phase 2 and re-confirmed live by the user (levels 3 and 4, 2026-11-23) | IMPLEMENTED (automated tests, the window loop with a fake window; user's live runs of the pre-refactor code on 2026-11-22 and of the refactored code on 2026-11-23) | `src/vision/fps.py`: `FpsMeter` (frames / elapsed seconds over 0.5 s windows on `time.monotonic`, exponential smoothing across windows, `None` until a full window is measured). `src/camera_test.py` (shared overlay, window and CLI helpers in `src/ui/` since Phase 2): overlay title "FOCUSBCI — CAMERA TEST" top-left, FPS top-right ("FPS: --" until measured), "Q / ESC: quit" bottom-left; exits on Q, q, ESC or window close; headless `--probe-frames N` mode. Tested in `tests/test_fps.py` and `tests/test_camera_test_app.py` (fake window, fake camera; no real window or camera). On 2026-11-22 the user confirmed live video, a visible FPS indicator and the window closing with Q or ESC; the FPS value was not reported. On 2026-11-23 the user re-ran the refactored camera test and confirmed that it works (instructed checks: live video, the FPS indicator, closing with Q or ESC); again no FPS value was reported. |
+| Central reticle | 2 | Done; ran inside the target-selection app in the user's live runs (2026-11-23); the user confirmed that the app works but did not separately report the reticle or its amber highlight | IMPLEMENTED (hardware-free automated tests, level 2; user's live runs, 2026-11-23); engineering component, no research claim on its own | `src/selection/reticle.py` (`Reticle`, `ROI_FRACTION = 0.2`, no CLI option), drawn by `src/ui/overlay.py` (`reticle_rects`, `draw_reticle`; filled rectangles only): crosshair with a central gap plus L-shaped corner marks on a square ROI centred on `(w // 2, h // 2)`, side 20 % of the shorter frame side, half-open box `[x0, y0, x1, y1)` in the delivered, unmirrored frame (origin top-left). Shown by `src/target_selection.py` (window `FOCUSBCI - TARGET SELECTION`). Tested in `tests/test_selection.py`, `tests/test_ui.py` and `tests/test_target_selection_app.py` (synthetic frames, fake window). |
 | Object detector | 3 | Not implemented | HYPOTHESIS for this pipeline and hardware (general object detection is DEMONSTRATED in computer vision, for example Redmon et al., 2016) | Local, Apple-Silicon-compatible detector; model choice to be evaluated; weights never committed (excluded by `.gitignore`). |
-| F-key intention proxy | 2 | Done at level 2; no real key press tested yet | Key handling and filter: IMPLEMENTED (hardware-free automated tests with a fake window and fake clock, level 2). Research claims: HYPOTHESIS (H-T2, H-T4), untested | Keyboard event as a stand-in for a voluntary intention, not thought detection. `src/selection/focus_key.py` (`FocusKeyFilter`, `REFRACTORY_RULE`): F or f; an F event less than the refractory period after the previous F event of any kind (accepted or rejected) is rejected (default 500 ms, `--refractory-ms` 0 to 5000). `src/target_selection.py`: after each frame's `cv2.waitKeyEx(1)`, up to 8 queued keys are handled, each timestamped when dequeued; an accepted F turns the reticle amber with thicker corner marks for 0.4 s (one steady change, no flashing) and increments the on-screen selection counter. Tested in `tests/test_selection.py` and `tests/test_target_selection_app.py`. |
-| Event log | 2 | Done at level 2; no session file from a live run yet | IMPLEMENTED (hardware-free automated tests with fakes and a faulty writer, temporary folders only, level 2) | `src/session/` (`schema.py`, `event_log.py`: `SessionLog`, `prepare_sessions_dir`; `metadata.py`; `summary.py`): format `focusbci.session.v1` (see [Data management and privacy](#data-management-and-privacy)); local session files under `data/sessions/` (git-ignored except `.gitkeep`). On by default; `--no-log` writes nothing. Tested in `tests/test_event_log.py`, `tests/test_session_metadata.py`, `tests/test_session_summary.py` and `tests/test_target_selection_app.py`. |
+| F-key intention proxy | 2 | Done; real F presses logged and filtered in the user's live run (levels 3 and 4, 2026-11-23) | Key handling and filter: IMPLEMENTED (hardware-free automated tests with a fake window and fake clock, level 2; user's live run, 2026-11-23: 35 raw F events, 6 accepted, 29 rejected; the user reported a final counter of 6). Research claims: HYPOTHESIS (H-T2, H-T4), untested | Keyboard event as a stand-in for a voluntary intention, not thought detection. `src/selection/focus_key.py` (`FocusKeyFilter`, `REFRACTORY_RULE`): F or f; an F event less than the refractory period after the previous F event of any kind (accepted or rejected) is rejected (default 500 ms, `--refractory-ms` 0 to 5000). `src/target_selection.py`: after each frame's `cv2.waitKeyEx(1)`, up to 8 queued keys are handled, each timestamped when dequeued; an accepted F turns the reticle amber with thicker corner marks for 0.4 s (one steady change, no flashing) and increments the on-screen selection counter. Tested in `tests/test_selection.py` and `tests/test_target_selection_app.py`. |
+| Event log | 2 | Done; two session files from the user's live runs (level 3, 2026-11-23), both complete with no issues per the summary tool; the agent's cross-check found that the 6 logged selections match the final counter of 6 that the user reported (the user did not observe the log itself, so the event log stays at level 3) | IMPLEMENTED (hardware-free automated tests with fakes and a faulty writer, temporary folders only, level 2; two live session files, 2026-11-23) | `src/session/` (`schema.py`, `event_log.py`: `SessionLog`, `prepare_sessions_dir`; `metadata.py`; `summary.py`): format `focusbci.session.v1` (see [Data management and privacy](#data-management-and-privacy)); local session files under `data/sessions/` (git-ignored except `.gitkeep`). On by default; `--no-log` writes nothing. Tested in `tests/test_event_log.py`, `tests/test_session_metadata.py`, `tests/test_session_summary.py` and `tests/test_target_selection_app.py`. |
 | Focus assistance + metrics | 4 | Not implemented | HYPOTHESIS (H-P1 to H-P4) | Candidate visual modifications of the selected target; which helps, if any, is open. |
 
 Design notes for the current code (Phases 1 and 2):
@@ -394,14 +413,61 @@ data are stored with session data.
 | Detector inference time | Time per frame spent in the detector | Monotonic timestamps around the detector call | Phase 3 |
 
 Note: the Phase 1 camera test logs nothing. The Phase 2 app logs per-frame timestamps, every raw
-F event, accepted selections and failed read attempts (IMPLEMENTED, tested only with fakes,
-level 2; no session file from a live run exists and no value of any variable above has been
-measured). `failed_read_attempts_total` counts unsuccessful camera read calls (`Camera.read()`
+F event, accepted selections and failed read attempts (IMPLEMENTED; level 2 with fakes, levels 3
+and 4 in the user's live runs of 2026-11-23). No variable above has been measured under a
+protocol; the only measured values are the descriptive values of two exploratory self-test
+sessions, below. `failed_read_attempts_total` counts unsuccessful camera read calls (`Camera.read()`
 retries them every 10 ms for up to `read_timeout_s`, default 2 s; exposed as `Camera.failed_reads`);
 it is neither a count of dropped frames nor a stall duration. `t_poll_s` is not a display time, and
 the `frame_index` of a key is the last frame passed to `imshow` before the `waitKeyEx` call that
 returned it: the frame the user actually perceived is unknown and no offset is assumed. Loop
 intervals include logging overhead and are not comparable with the Phase 1 viewer.
+
+**Phase 2 live check, 2026-11-23 (descriptive values).** Each session below is a single-session
+exploratory developer self-test, run and observed by the user on 2026-11-23: not under a protocol,
+not participant data, and not a test of H-T2, H-T3, H-T4 or any other hypothesis (no threshold
+exists). Values are the summary tool's aggregate output only; no raw session file was read. The
+routine of each run is described under Phase 2 level 4 in [Status at a glance](#status-at-a-glance).
+Timing rows give n / min / median / max in ms.
+
+| Value | Session 1 (about 10 s, no F presses) | Session 2 (about 34 s, full routine) |
+| --- | --- | --- |
+| File status; issues; end reason; exit code | complete; none; `quit_key`; 0 | complete; none; `quit_key`; 0 |
+| Schema; session kind; analysis role; plan version; protocol | `focusbci.session.v1`; `developer_self_test`; `exploratory`; 0.1.2; none | same as session 1 |
+| Software | Python 3.12.15, OpenCV 5.1.0, NumPy 2.5.5 | same as session 1 |
+| Configuration | refractory 0.5 s, feedback 0.4 s, lighting `typical`, delivered resolution 1920x1080 | same as session 1 |
+| Exposure (last poll minus first poll) | 9.96687 s | 33.9529 s |
+| Frames | 299 | 1018 |
+| F events raw / accepted / rejected; other keys | 0 / 0 / 0; 0 | 35 / 6 / 29 (29 = 35 - 6); 0. Records: `focus_key` 35, `frame` 1018, `selection_commit` 6, `session_start` 1, `session_end` 1 |
+| Failed read attempts | 0 | 0 |
+| First F event after the first poll | no F event | 18.3869 s (the routine asked for about 10 s) |
+| Mean display-loop rate from frame timestamps | 29.82 frames/s | 29.93 frames/s |
+| Loop interval (consecutive `t_read_end_s`) | 298 / 25.6 / 33.5 / 79.1 | 1017 / 23.1 / 33.4 / 65.0 |
+| Time blocked in `camera.read` | 299 / 5.9 / 13.6 / 38.2 | 1018 / 1.8 / 12.7 / 30.4 |
+| `imshow` + first `waitKeyEx` | 299 / 14.4 / 19.5 / 38.8 | 1018 / 6.8 / 19.9 / 39.2 |
+| System latency (`t_commit_s - t_key_s`, software only) | n = 0 (not available) | 6 / 0.071 / 0.112 / 0.139 |
+| Poll window of rank-0 F events (`t_key_s - t_prev_poll_s`) | n = 0 (not available) | 35 / 16.3 / 21.9 / 30.2 (all 35 F events were the first key of their poll) |
+| Gap of rejected F events to the previous F event | n = 0 (not available) | 29 / 63.5 / 96.0 / 482.2 |
+
+Notes on these values:
+
+- The 29.82 and 29.93 frames/s are mean display-loop rates computed by the summary tool from frame
+  timestamps; they are not the FPS shown on screen, whose value was not reported.
+- The poll window bounds when, within the preceding interval, the key reached the window queue; it
+  is not a display time and not the physical press time. The system latency is software latency
+  only (definition and exclusions under [H-T2](#technical-feasibility-hypotheses-rq-t)).
+- Consistent with, but **not verified**: that the 6 accepted events are the 5 taps plus 1 for the
+  hold, and that the 29 rejected events are macOS key auto-repeat during the hold. The summary
+  gives only aggregates; which event came from which action is not known.
+- Code identity: commit `746ed13` identifies the code exactly as it ran in both sessions (no file
+  in `src/`, `tests/` or the four project documents changed after session 2 was recorded; checked
+  by file modification times, not by a hash). The session files' own metadata records commit
+  `7611b90` with tracked changes and untracked files present, because the Phase 2 code was not yet
+  committed when it ran, so the commit stored in the files does not fully identify the code.
+- Plan version: both sessions recorded plan version 0.1.2, which was current when they ran; this
+  update (0.1.3) changes no hypothesis, threshold or design, and sessions from now on record 0.1.3.
+- The two session files are local under `data/sessions/` (git-ignored, mode 0600); the owner's
+  retention decision (keep or delete) is pending.
 
 ---
 
@@ -411,11 +477,13 @@ intervals include logging overhead and are not comparable with the Phase 1 viewe
 
 1. **Phase 1 validation (not an experiment).** The user runs the camera test from Terminal and
    confirms live video, visible FPS and a clean Q/ESC exit (verification levels 3 and 4; done on
-   2026-11-22, to be repeated once for the code refactored in Phase 2).
+   2026-11-22, and repeated on 2026-11-23 for the code refactored in Phase 2).
 2. **Technical checks (Phases 2 and 3), self-testing.** The developer tests the reticle, F key
    logging and detector on the reference hardware (RQ-T). Exploratory runs are used to choose the
    thresholds `L_max`, `F_min` and `R_max`; separate, later runs test H-T1 to H-T4 against them.
-   These are engineering measurements and are reported as such.
+   These are engineering measurements and are reported as such. The first two exploratory Phase 2
+   self-test sessions were run on 2026-11-23 (descriptive values under
+   [Dependent Variables](#dependent-variables)); no threshold has been set.
 3. **Pilot (Phase 5).** A small pilot following this plan, still using the keyboard proxy.
    No pilot data are collected, from the developer or anyone else, before appropriate ethics review
    and informed-consent procedures are in place (see [Ethics and consent](#ethics-and-consent)).
@@ -452,10 +520,11 @@ pre-defined detail of the target (for example a small printed symbol) using resp
 than F. Ground truth (which target was cued and what the correct answer is) comes from the trial
 plan, so no video needs to be stored to score the task.
 
-Practical constraint to resolve in Phase 2: the built-in camera faces the user, so bringing a
+Practical constraint, not resolved in Phase 2: the built-in camera faces the user, so bringing a
 target under the reticle requires moving the object or the computer. Whether this is workable, or
 whether a different camera arrangement is needed, is an open question; the Phase 2 code does not
-answer it, and it remains open until tried on the device.
+answer it, and the Phase 2 live routine of 2026-11-23 did not include aligning a target with the
+reticle, so it remains open until tried on the device.
 
 ### Sample size and analysis plan (candidate)
 
@@ -507,7 +576,8 @@ decision. Pre-registration follows the rationale described by Nosek et al. (2018
 - Storage on an encrypted disk is recommended. The retention period is defined in the protocol.
   The repository folder is not synced to iCloud or another cloud service (owner's statement; not
   checked by the agent).
-- Implemented session format (Phase 2, IMPLEMENTED at level 2; no file from a live run exists):
+- Implemented session format (Phase 2, IMPLEMENTED; two files from the user's live runs of
+  2026-11-23 exist locally, both validated as complete with no issues by the summary tool):
   `focusbci.session.v1`, ASCII JSON Lines, one object per line, one file per session named
   `data/sessions/session_<YYYYMMDDTHHMMSSZ>_<6 hex>.jsonl` (UTC start time to the second). Every
   record has `seq` (0-based write order), `type` and `t_s` (write time). Record types:
@@ -539,7 +609,8 @@ decision. Pre-registration follows the rationale described by Nosek et al. (2018
   hypothesis tests.
 - Retention: self-test session files stay local until the project owner decides after the Phase 2
   report; a file is deleted with `rm data/sessions/<file>` (the command is printed at exit).
-  `git clean -x` or `git clean -X` would also delete session files.
+  `git clean -x` or `git clean -X` would also delete session files. For the two session files of
+  2026-11-23 the owner's retention decision (keep or delete) is still pending.
 - Agent access (owner decision, 2026-11-23): AI agents may run the summary tool on real session
   files and read only its aggregate output; they never read, print or search raw files under
   `data/sessions/`, and files of future participants are never read by agents, because whatever an
@@ -593,13 +664,17 @@ excluded trials with the reason for exclusion.
 - **Single camera.** One built-in MacBook Air camera: monocular (no depth), fixed field of view,
   facing the user. Aligning targets with the reticle may be impractical with this arrangement
   (open question, still open).
-- **Phase 2 is not verified on the device.** The reticle, the F-key handling and the session log
-  are tested only with fakes (level 2). None of them has been seen working on the device, no
-  session file from a live run exists, and no latency, frame rate or selection rate has been
-  measured. The camera test refactored in Phase 2 is back at level 2 until the user runs it again.
+- **Phase 2 rests on two exploratory self-test sessions.** On 2026-11-23 the user ran the
+  target-selection app live twice (levels 3 and 4) and re-confirmed the refactored camera test.
+  The evidence is two single-person exploratory developer self-test sessions, not under a
+  protocol; the values are descriptive only. Not reported by the user: the amber highlight on
+  each tap, the counter increments produced by the hold, the visibility of every label and the
+  FPS value on screen. Which raw F events came from the taps and which from the hold is not known.
 - **Phase 1 was validated by eye only.** On 2026-11-22 the user confirmed live video, a visible
-  FPS indicator and the window closing with Q or ESC (levels 3 and 4). The FPS value was not
-  reported, so no reference frame rate exists, and the window loop is otherwise tested only with a
+  FPS indicator and the window closing with Q or ESC (levels 3 and 4), and on 2026-11-23 confirmed
+  that the refactored camera test still works. No FPS value was reported either time, so no
+  reference frame rate exists for the camera test (the Phase 2 display-loop rates include logging
+  overhead and are not comparable with it), and the window loop is otherwise tested only with a
   fake window. Camera access fails when Python is launched from Claude Code's shell, so live
   tests must be run from Terminal.app (or another terminal app granted camera access). On the
   first run macOS shows a camera-permission dialog: click Allow, then run the command again. If
@@ -621,14 +696,24 @@ excluded trials with the reason for exclusion.
   and modifiers; non-Latin input sources may never produce f. A held key cannot be told apart from
   rapid taps and yields more than one selection if the OS initial key-repeat delay is at least the
   refractory period; the app does not read the key-repeat settings.
+- **Refractory margin (open question, not a finding about any hypothesis).** In session 2 the
+  largest gap of a rejected F event to the previous F event was 482.2 ms, 17.8 ms below the
+  500 ms refractory period; a rejected-to-previous gap just above 500 ms would have counted as an
+  extra selection. If that gap is macOS's delay before key repeat starts (likely, not verified), a
+  longer "Delay until repeat" setting would make a held F count as more than one selection. A
+  read-only check of the macOS global preferences (nothing changed) found no custom
+  `InitialKeyRepeat` or `KeyRepeat` value, so macOS default values are in use; the default values
+  themselves were not verified. The 500 ms default is not changed on the basis of one session; it
+  is recorded as an open question for the protocol phase (Phase 5) or for a later change the
+  project owner approves.
 - **Session log durability and meaning.** A committed selection survives an app crash, not a
   power loss. SIGTERM, SIGHUP, SIGKILL or power loss leave a file without `session_end` (reported
   as incomplete). Failed read attempts are not dropped frames. Phase 2 loop intervals include
   logging overhead and are not comparable with the Phase 1 viewer. `WINDOW_AUTOSIZE` may make the
   window larger than the screen at high resolutions (remedy: `--width` / `--height`).
 - **Single developer and self-testing.** The developer writes the code and is the first test
-  subject; the planned Phase 2 check is a single-session self-test on a single machine, so
-  expectation effects and bias are possible. Participants cannot be blind to visible
+  subject; the Phase 2 live check consisted of two single-person exploratory self-test sessions
+  on a single machine (2026-11-23), so expectation effects and bias are possible. Participants cannot be blind to visible
   assistance.
 - **Single hardware and OS configuration.** Only an Apple M4 with macOS 27.0.1 is in use; results
   may not generalize to other machines or cameras.
@@ -705,7 +790,9 @@ perform brain stimulation or any clinical procedure.
 6. **Version the protocol.** This plan and every protocol under `experiments/` are version
    controlled with Git and carry a version number and change history. Each session log records the
    protocol version and the software commit used (Phase 2 developer self-test files record this
-   plan's version, with `protocol_id` and `protocol_version` null because no protocol exists yet).
+   plan's version, with `protocol_id` and `protocol_version` null because no protocol exists yet;
+   when tracked changes are present, the stored commit does not fully identify the code, as in the
+   two Phase 2 sessions of 2026-11-23, see [Dependent Variables](#dependent-variables)).
 7. **Record deviations.** Any deviation from the protocol (date, description, reason, expected
    impact) is recorded in a deviation log next to the protocol and reported with the results.
 8. **No simulations presented as experiments.** Synthetic or fake data are used only to test code
@@ -773,3 +860,4 @@ only; no identifiers or page numbers are given here.
 | 0.1 | 2026-11-22 | First draft, revised the same day after an internal scientific-integrity review (threshold timing, reaction-time reference event, test-coverage wording, two verified references added), then after a cross-document consistency review (pilot ethics wording aligned with `CLAUDE.md`), then aligned with the Phase 1 code revision that followed the code review (read timeout, device enumeration, window-loop tests). No data collected. Phase 1 at verification level 2. |
 | 0.1.1 | 2026-11-22 | Status update only, no change to the research design: Phase 1 reached verification levels 3 and 4 after the user's live run (live video, visible FPS indicator, Q/ESC exit). No FPS value recorded; no data collected. |
 | 0.1.2 | 2026-11-23 | Phase 2 implementation status: reticle, F-key proxy with refractory filter and local event log IMPLEMENTED at verification level 2 (hardware-free automated tests); levels 3 and 4 not reached; the camera test refactored with the owner's approval is back at level 2 until re-run. Added the operational definitions of the committed selection and of `system_latency_s`, the session file format `focusbci.session.v1`, the agent-access and retention rules, and the Phase 2 limitations. No change to hypotheses, thresholds or the experimental design. No data collected. |
+| 0.1.3 | 2026-11-23 | Status and results update only, no change to hypotheses, thresholds or the experimental design: Phase 2 reached verification levels 3 and 4 and is DONE (confirmed by the user on 2026-11-23), with the items the user did not report listed; the refactored camera test was re-confirmed live by the user. Added the Phase 2 cross-check recorded in `CLAUDE.md` section 13 (Phase 2 completion record, item 3; first F at 18.4 s, not about 10 s), the descriptive values of two exploratory developer self-test sessions (not under a protocol, not participant data, no hypothesis tested) with the commit and plan-version notes, and the open question on the refractory margin. |

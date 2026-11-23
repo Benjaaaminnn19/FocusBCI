@@ -16,7 +16,7 @@ SCHEMA_ID = "focusbci.session.v1"
 SCHEMA_PREFIX = "focusbci.session.v"
 SCHEMA_MAJOR = 1
 
-RESEARCH_PLAN_VERSION = "0.1.2"
+RESEARCH_PLAN_VERSION = "0.1.3"
 """Must equal the "Plan version" line of RESEARCH_PLAN.md (a test checks it)."""
 
 SESSION_KIND = "developer_self_test"
