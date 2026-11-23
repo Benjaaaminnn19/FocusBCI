@@ -106,10 +106,12 @@ descriptive values of both sessions, with the commit and plan-version notes, are
 
 ### Out of scope
 
-IDEA-001 (Visual Perception & Neuroplasticity) and IDEA-002 (AI-Assisted Cognitive Augmentation)
-are PROPOSED ideas and are **not** tested by this plan. This plan makes no claim about improving
-vision, memory, learning, intelligence or attention as a brain function. No brain stimulation, no
-clinical procedure and no invasive technology is part of this plan.
+IDEA-001 (Visual Perception & Neuroplasticity), IDEA-002 (AI-Assisted Cognitive Augmentation) and
+IDEA-003 (Interactive Session Explorer & Smart-Lens Interface Simulation) are PROPOSED ideas and
+are **not** tested by this plan. IDEA-003 would reuse this track's session data and reticle;
+registering it changes neither this plan nor the IDEA-000 phase order. This plan makes no claim
+about improving vision, memory, learning, intelligence or attention as a brain function. No brain
+stimulation, no clinical procedure and no invasive technology is part of this plan.
 
 ---
 

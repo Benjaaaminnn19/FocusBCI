@@ -21,6 +21,7 @@ Related documents:
    - [IDEA-000: Voluntary Targeted Attention Interface](#idea-000-voluntary-targeted-attention-interface)
    - [IDEA-001: Visual Perception & Neuroplasticity](#idea-001-visual-perception--neuroplasticity)
    - [IDEA-002: AI-Assisted Cognitive Augmentation](#idea-002-ai-assisted-cognitive-augmentation)
+   - [IDEA-003: Interactive Session Explorer & Smart-Lens Interface Simulation](#idea-003-interactive-session-explorer--smart-lens-interface-simulation)
 5. [References and further reading](#5-references-and-further-reading)
 
 ---
@@ -113,8 +114,9 @@ The roadmap names later exploratory tracks that will enter this catalogue throug
 | IDEA-000 | Voluntary Targeted Attention Interface | RESEARCHING | 2026-11-23 |
 | IDEA-001 | Visual Perception & Neuroplasticity | PROPOSED | 2026-11-22 |
 | IDEA-002 | AI-Assisted Cognitive Augmentation | PROPOSED | 2026-11-22 |
+| IDEA-003 | Interactive Session Explorer & Smart-Lens Interface Simulation | PROPOSED | 2026-11-23 |
 
-Next free ID: **IDEA-003**
+Next free ID: **IDEA-004**
 
 ---
 
@@ -446,6 +448,110 @@ Rehabilitation hypotheses are not formulated in this repository; they require cl
 
 ---
 
+### IDEA-003: Interactive Session Explorer & Smart-Lens Interface Simulation
+
+| Field | Value |
+|---|---|
+| ID | IDEA-003 |
+| Name | Interactive Session Explorer & Smart-Lens Interface Simulation |
+| Status | PROPOSED |
+| Registered | 2026-11-23 |
+| Last updated | 2026-11-23 |
+| Related documents | None yet |
+
+**Description.** Interface ideas from the owner for FocusBCI, inspired by reference images the owner shared in the conversation (third-party concept interfaces: a dark dashboard with a dense particle visualization and a control panel, an augmented-reality running heads-up display, a photo of a smart contact lens prototype and a concept video still of a contact-lens interface). The images are inspiration only, not evidence, and the products, companies and brands they show are not named in this catalogue. The idea has four parts:
+
+1. A dark, dashboard-style visual interface for FocusBCI.
+2. A central visualization that moves fluidly and rotates through 360 degrees.
+3. Instead of a narration, tapping or clicking a node opens a panel that describes what was happening at that moment.
+4. A smart-contact-lens-style heads-up display (HUD) interface: lens edge, translucent side panels, concentric rings at the centre as the reticle, a label with a leader line pointing at the selected object, and a bottom bar of modes.
+
+The owner sees the current camera and the fixed central reticle of IDEA-000 as a stand-in for a smart lens. This matches the long-term conceptual chain of IDEA-000, which starts with "Smart Lens / Eye Tracking": in the stand-in the reticle takes the place of gaze, but it shows where the camera points, not where the user looks.
+
+Six interactive mockups were shown only inside the chat conversation on 2026-11-23; they are not saved in the repository and not published anywhere:
+
+- (a) a dark dashboard with the session drawn as a horizontal particle "river";
+- (b) a vertical "bloom" (stem and crown of particles) with a control panel (layers, density, motion, colour);
+- (c) a 3D rotating bloom with a narrated playback of a session;
+- (d) a 3D event network with clickable event nodes and a floating detail card stating what the system did, the real value behind it and its verification level;
+- (e) a first-person smart-lens HUD simulation (green panels) in a drawn scene, where the F key selects using the same refractory rule as the real app, with its default of 500 ms;
+- (f) a glass-style lens HUD (lens edge, translucent panels, concentric rings, a leader-line tag reading "object: unidentified, Phase 3", an activity list and a mode bar).
+
+In mockups (a) to (d) the totals were real aggregate values of session 2 of the 2026-11-23 developer self-test (IDEA-000 Phase 2), while the position and timing of individual points were illustrative, and each mockup said so. Mockups (e) and (f) showed only what the viewer did inside the mockup; nothing was saved.
+
+**Motivation.** To make the project's logged sessions easier to inspect and the system's state easier to understand, and to explore, without any lens hardware, how the smart-lens step of the IDEA-000 conceptual chain could look, using the existing camera and central reticle as a stand-in. Whether such interfaces actually help is untested (IDEA-003-H1 and IDEA-003-H2).
+
+**Proposer's cautions and non-goals.** Design principles agreed with the owner for the mockups, carried into this entry as constraints:
+- Show only real data; label anything illustrative or simulated as such.
+- Show verification levels (code written, automated tests, device, observed by the user) in the interface.
+- Points are events (frames, key presses), not neurons: no brain imagery and no wording that implies brain data the project does not have. A brain-shaped view is only justified once real neural data exists, which belongs to a future, separately registered EEG track (not registered yet).
+- Never "intention detected": the interface says "you pressed F". The F key is a manual keypress used as an experimental proxy; it is never thought detection.
+- Capabilities that do not exist are shown as such, with their phase (object identity: IDEA-000 Phase 3; focus mode: IDEA-000 Phase 4); an object label is never faked.
+- No faces or other personal data in the interface.
+- Local only: no server, no network, no content delivery network (CDN) and no cloud publishing; session files never leave the Mac.
+- The reticle shows where the camera points, not where the user looks.
+- Not to be implemented until the owner approves it through the lifecycle.
+
+**Evidence summary (preliminary; step 2 not started).**
+
+| Element | Label | Note |
+|---|---|---|
+| Heads-up displays and augmented-reality head-mounted displays as a technology | To be reviewed at step 2 | Expected to be DEMONSTRATED as a technology in general, but no reference has been verified for this entry; until one is checked and listed in section 5, it is not labelled DEMONSTRATED (section 1.1). |
+| Smart contact lenses with a display | To be reviewed at step 2 | The state of the art has not been verified; no products or results are claimed here. |
+| Smart lens as an interface component for this project | SPECULATIVE | Consistent with the IDEA-000 row "Smart lens as an interface component for this purpose". No lens hardware is involved; the camera and central reticle are only a stand-in. |
+| That such interfaces help users understand the system or help researchers inspect sessions | HYPOTHESIS | Untested (IDEA-003-H1, IDEA-003-H2). The mockups shown in the conversation are not evidence. |
+| A world-facing camera for a first-person view can be selected on this Mac with the existing `--camera-index` option | HYPOTHESIS | The built-in camera faces the user. One option named in the conversation is a phone used as the Mac's camera; possible but not verified (IDEA-003-E4). |
+
+**Hypotheses.** Not yet defined (step 4). Provisional candidates only, to be reviewed at step 4; no thresholds are set:
+- IDEA-003-H1 (usability of the session explorer): with the explorer, a person answers predefined factual questions about a session (for example how many selections were accepted, when the first one happened, how many F events were rejected) faster and/or more accurately than with the text output of the summary tool. Measures: time to answer and proportion of correct answers to the predefined questions. Conditions: the explorer versus the text output of the summary tool (`src/session/summary.py`), for the same session and questions. Prediction: faster and/or more accurate answers with the explorer. Falsified if: there is no improvement under the analysis fixed in advance.
+- IDEA-003-H2 (clarity of the lens-style HUD): compared with the current OpenCV window, a person identifies the system state (what is selected, whether a press was accepted or ignored, which capabilities are not implemented) more accurately with the HUD simulation. Measures: proportion of correct identifications of the system state. Conditions: the HUD simulation versus the current OpenCV window of the target selection app (`src/target_selection.py`). Prediction: more accurate identification with the HUD simulation. Falsified if: identification is not more accurate under the analysis fixed in advance.
+
+Both are behavioural and would need consenting volunteers, informed consent and appropriate ethics review if run with anyone other than the owner; a single-person self-test cannot establish them.
+
+**Known feasibility.** Not yet analysed (step 3). Initial notes: no code, file or prototype for this idea exists in the repository. Visualizing logged session events (frames, key presses) in an explorer is an engineering task using standard techniques and makes no research claim. The technology is an open choice, for example a static local HTML page generated by Python (no server, no network, no new dependency) versus a native window; no dependency is added without the owner's approval. A per-event explorer would read session files locally inside the app, which is allowed; AI agents still never read raw session files. The built-in camera faces the user, so a first-person view would need a world-facing camera (not verified; see "Evidence summary"). Object identity under the reticle depends on IDEA-000 Phase 3 and focus mode on IDEA-000 Phase 4, neither started; until then an interface can only show them as not implemented.
+
+**Scientific uncertainties.**
+- Whether a visual explorer or a HUD helps people understand sessions and the system state, or instead adds load or distracts, compared with plain text output or the current window.
+- Whether brain-like or polished visuals lead viewers to read neural sensing or a finished product into the system, even when labelled.
+- Which predefined questions and system states are fair, representative measures for H1 and H2.
+- How a trade-off between time to answer and accuracy (one better, the other worse) counts for H1; to be fixed at step 4 before any data is collected.
+
+**Technological dependencies.**
+- Existing (IDEA-000 Phase 2): the session file format `focusbci.session.v1` (JSON Lines under `data/sessions/`), the summary tool `src/session/summary.py`, the fixed central reticle and the `--camera-index` option of `src/target_selection.py`.
+- Future, not started: IDEA-000 Phase 3 (object identity under the reticle) and Phase 4 (focus mode).
+- Not chosen: the interface technology (for example a static local HTML page generated by Python, or a native window); a world-facing camera for a first-person view (not verified). No dependency is added without the owner's approval.
+
+**Risks.**
+- Over-claiming: brain-like visuals or a polished demo read as neural sensing or as a finished product. Mitigation: points shown as events, not neurons; no brain imagery; "you pressed F", never "intention detected"; illustrative or simulated content labelled as such; verification levels shown; capabilities that do not exist shown with their phase; the reticle described as where the camera points, not where the user looks.
+- Privacy: session data shown in an interface must not be exported, shared or published. Mitigation: local only (no server, no network, no CDN, no cloud publishing); session files never leave the Mac; no faces or other personal data in the interface; AI agents read only the summary tool's output, never raw session files.
+- Ethics: testing H1 or H2 with other people. Mitigation: consenting volunteers, informed consent and appropriate ethics review before any data is collected; only the minimum necessary data.
+- Scope: competing with IDEA-000 Phases 3 and 4 for time. Mitigation: the placement in the roadmap is the owner's decision; registering IDEA-003 does not change the IDEA-000 phase order; nothing is built before the owner approves it through the lifecycle.
+- Resemblance to third-party products. Mitigation: take principles from the reference images, not names, branding or exact layouts.
+- Visual discomfort from moving or animated displays. Mitigation: no flashing or flickering elements (section 1.6).
+
+**Possible experiments (future work, not designed or approved).**
+- IDEA-003-E1: literature review as part of step 2, covering heads-up displays, augmented-reality head-mounted displays and the state of smart contact lenses with a display, with references verified against the original sources.
+- IDEA-003-E2: usability comparison for IDEA-003-H1: predefined factual questions about a session answered with the explorer versus the summary tool's text output. An owner self-test cannot establish H1; with anyone else, only consenting volunteers, with informed consent and appropriate ethics review.
+- IDEA-003-E3: clarity comparison for IDEA-003-H2: identification of the system state with the HUD simulation versus the current OpenCV window, under the same conditions as E2.
+- IDEA-003-E4: technical check, run by the owner from their own terminal, of whether a world-facing camera (for example a phone used as the Mac's camera) can be selected with the existing `--camera-index` option.
+
+**Lifecycle progress.**
+- [x] 1. Register the idea
+- [ ] 2. Analyse scientific background
+- [ ] 3. Analyse technological feasibility
+- [ ] 4. Define testable hypotheses
+- [ ] 5. Design an experiment, when applicable
+- [ ] 6. Independent prototype (under `experiments/`)
+- [ ] 7. Tests and measurement of results
+- [ ] 8. Integration into the system, only if justified
+
+**Implementation and verification.** Nothing implemented. No code, file or prototype for this idea exists in the repository and no dependency was added; the six mockups described above were shown only inside the chat conversation on 2026-11-23, are not saved in the repository or published, and are not a step 6 prototype.
+
+**Status history.**
+- 2026-11-23: PROPOSED. Registered from the project owner's proposal with the cautions above; not to be implemented yet.
+
+---
+
 ## 5. References and further reading
 
 **These citations must be verified against the original sources before being relied on.** On 2026-11-22 a web search confirmed that each publication exists with the authors, year, title and venue given here and that its topic matches the note; the full texts have not been reviewed, so check details and current evidence before use. Where no citation is given, the entries name research areas instead.
@@ -471,3 +577,7 @@ IDEA-002:
 - Simons, D. J., Boot, W. R., Charness, N., Gathercole, S. E., Chabris, C. F., Hambrick, D. Z., & Stine-Morrow, E. A. L. (2016). Do "brain-training" programs work? *Psychological Science in the Public Interest*. (Transfer from brain training.)
 - Paller, K. A., & Wagner, A. D. (2002). Observing the transformation of experience into memory. *Trends in Cognitive Sciences*. (Brain activity during study related to later memory.)
 - Rasch, B., Büchel, C., Gais, S., & Born, J. (2007). Odor cues during slow-wave sleep prompt declarative memory consolidation. *Science*. (Early targeted memory reactivation study; literature review only.)
+
+IDEA-003:
+
+- No reference has been verified yet. References on heads-up displays, augmented-reality head-mounted displays and smart contact lenses with a display are to be found and verified at step 2.
