@@ -8,14 +8,14 @@ FocusBCI is an experimental, local-first research platform for AI, computer visi
 
 Status (2026-11-22):
 - Phase 0 — Environment inspection & initialization: DONE.
-- Phase 1 — Camera system: verification levels 1 (code written) and 2 (automated tests passing) reached. Level 3 (camera device opened on this Mac) and level 4 (live video observed and confirmed by the user) NOT reached. The unit tests cover `Camera` (including device-not-found and lost-camera paths), `list_cameras`, `FpsMeter`, the overlay, CLI parsing, the probe loop, the host-app hint, and the live window loop (`run_viewer`) and `main()` exit paths, all with fakes (fake capture device, fake clock, fake OpenCV GUI calls). Real AVFoundation capture, the real Cocoa window, window focus and real key presses are not covered by tests and are checked only by the user's live run. Phase 1 is complete only when the user confirms live video with visible FPS and a clean exit via Q/ESC.
+- Phase 1 — Camera system: DONE. Levels 1 (code written) and 2 (automated tests passing) were reached by the agent. Levels 3 (camera device opened on this Mac) and 4 (live video observed and confirmed by the user) were reached on 2026-11-22, when the user ran `src/camera_test.py` from their own terminal on this Mac and confirmed live video, a visible FPS indicator and the window closing with Q or ESC. Not reported by the user, and therefore not recorded: the FPS value, the probe output, closing the window with the mouse, minimizing it, and Ctrl+C on the real device. No frame rate is recorded in this repository. The unit tests cover `Camera` (including device-not-found and lost-camera paths), `list_cameras`, `FpsMeter`, the overlay, CLI parsing, the probe loop, the host-app hint, and the live window loop (`run_viewer`) and `main()` exit paths, all with fakes (fake capture device, fake clock, fake OpenCV GUI calls). Real AVFoundation capture, the real Cocoa window, window focus and real key presses are not covered by tests and are checked only by the user's live run.
 
 ## 2. Roadmap (canonical names; everything after Phase 1 is TENTATIVE)
 
 Each phase is gated by validation of the previous one. Do not start a phase without the user's confirmation.
 
 - Phase 0 — Environment inspection & initialization: DONE.
-- Phase 1 — Camera system (live video + measured FPS + Q/ESC exit): code written and tested automatically; awaiting user visual validation.
+- Phase 1 — Camera system (live video + measured FPS + Q/ESC exit): DONE (confirmed by the user on 2026-11-22).
 - Phase 2 — Target selection: fixed central reticle (crosshair) + the F key as an experimental proxy for a voluntary focus intention + local event logging (session files under `data/sessions/`, never committed).
 - Phase 3 — Visual object detection: a local, Apple-Silicon-compatible detector to identify the object under the reticle (model choice to be evaluated; weights never committed).
 - Phase 4 — Focus mode: candidate target-specific assistance (for example highlighting, magnification, contrast enhancement or de-emphasis of distractors around the selected target) plus metrics. Which assistance helps, if any, is an open question.
@@ -40,7 +40,7 @@ Use these labels for claims about capabilities, evidence and results in document
 | HYPOTHESIS | A testable, falsifiable claim not yet tested by this project. |
 | SPECULATIVE | A long-term concept without a current evidence base or a clear technological path. |
 
-Example: "Camera capture - IMPLEMENTED (unit tests with a fake capture device and fake clock; level 2, device not yet verified)."
+Example: "Camera capture - IMPLEMENTED (unit tests with a fake capture device and fake clock, level 2; live video confirmed by the user, level 4)."
 
 A DEMONSTRATED label needs a peer-reviewed source that has been checked; without one, use HYPOTHESIS or SPECULATIVE. Evidence that something works elsewhere does not show that it works in FocusBCI.
 

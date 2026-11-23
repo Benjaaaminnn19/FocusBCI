@@ -1,6 +1,6 @@
 # FocusBCI
 
-Status (2026-11-22): experimental research platform at a very early stage. Phase 0 is done. Phase 1 (camera system) has its code written and its automated tests passing; opening the camera device and live video have **not yet** been verified on the target Mac. Apart from the Phase 1 camera test, nothing described in this README (including everything under [Long-Term Vision](#long-term-vision) and every phase after Phase 1 in the [Research Roadmap](#research-roadmap)) exists yet.
+Status (2026-11-22): experimental research platform at a very early stage. Phase 0 is done. Phase 1 (camera system) is done: its code is written, its automated tests pass, and on 2026-11-22 the user confirmed live video with a visible FPS indicator and a clean Q/ESC exit on the target Mac. Apart from the Phase 1 camera test, nothing described in this README (including everything under [Long-Term Vision](#long-term-vision) and every phase after Phase 1 in the [Research Roadmap](#research-roadmap)) exists yet.
 
 ## Project documents
 
@@ -19,7 +19,7 @@ Its long-term question is how technology might interact with specific processes 
 
 FocusBCI is meant to be **open, modular, extensible and evolving**. There is no fixed number of functions and no definitive scientific architecture. The aim is to add new ideas over time without rebuilding the application, but each one goes through a documented lifecycle (see [Idea lifecycle](#idea-lifecycle)) before anything is integrated.
 
-What exists today is small: the code for a local camera test intended to show live video with a measured frame rate (Phase 1). It passes hardware-free automated tests but has not yet been run against the real camera. Everything else is planned, tentative or speculative, and is labelled as such.
+What exists today is small: the code for a local camera test intended to show live video with a measured frame rate (Phase 1). It passes hardware-free automated tests, and on 2026-11-22 the project owner ran it on the real camera and confirmed live video with a visible FPS indicator and a clean exit with Q or ESC. Everything else is planned, tentative or speculative, and is labelled as such.
 
 ### Evidence labels
 
@@ -82,7 +82,7 @@ As a whole, this chain is **SPECULATIVE**. None of its components exists in this
 
 | Conceptual stage | First non-invasive stand-in | Current state |
 | --- | --- | --- |
-| Visual input (not a stage of the chain; needed by every stand-in) | Mac camera, Python, OpenCV | Phase 1: code written, automated tests passing, device not yet verified |
+| Visual input (not a stage of the chain; needed by every stand-in) | Mac camera, Python, OpenCV | Phase 1: done; live video confirmed by the user |
 | Smart lens / eye tracking | Fixed central reticle (crosshair) | Phase 2, tentative; not implemented |
 | Visual target identification | Local object detector compatible with Apple Silicon | Phase 3, tentative; not implemented; model not chosen |
 | Brain–computer interface and voluntary intention classification | The F key as an experimental proxy | Phase 2, tentative; not implemented; not thought detection |
@@ -124,7 +124,7 @@ Every idea follows these eight steps:
 
 ## Current Proof of Concept
 
-**Phase 1: Camera system.** A local camera test meant to show live video with a measured FPS and to exit cleanly with Q or ESC. Its code is written and its automated tests pass. It has not yet been run against the real camera, and no live video has been observed.
+**Phase 1: Camera system.** A local camera test meant to show live video with a measured FPS and to exit cleanly with Q or ESC. Its code is written and its automated tests pass. On 2026-11-22 the user ran it on the development Mac and confirmed live video, a visible FPS indicator and the window closing with Q or ESC (verification level 4). The FPS value seen was not reported, so no reference frame rate is recorded.
 
 **Covered by hardware-free automated tests** (IMPLEMENTED at verification level 2 only: standard-library `unittest` with a fake capture device, a fake clock and fake OpenCV GUI calls; no camera and no window are used):
 
@@ -142,8 +142,8 @@ Verification status:
 | --- | --- |
 | 1. Code written | Done |
 | 2. Automated tests passed | Done (standard-library `unittest`, hardware-free) |
-| 3. Device/hardware verified | **Not yet.** When Python was launched from Claude Code, OpenCV reported that capture was not authorized and the device was not opened (see [Camera Permissions](#camera-permissions)). |
-| 4. Observed and confirmed by the user | **Not yet.** |
+| 3. Device/hardware verified | Done on 2026-11-22, through the user's own run from their terminal. It cannot be done from Claude Code: when Python was launched from there, OpenCV reported that capture was not authorized and the device was not opened (see [Camera Permissions](#camera-permissions)). |
+| 4. Observed and confirmed by the user | Done on 2026-11-22: live video, a visible FPS indicator and the window closing with Q or ESC. The FPS value was not reported and is not recorded. |
 
 Phase 1 counts as complete only when the user confirms live video with a visible FPS value and a clean exit with Q or ESC.
 
@@ -292,7 +292,7 @@ Exit codes:
 | `4` | Camera error (no camera at that index, device could not be opened, no frames, or frames stopped). |
 | `130` | Interrupted with Ctrl+C. |
 
-The exit paths of the program are covered by automated tests with a fake camera and a fake window; they have not yet been observed on the real device.
+The exit paths of the program are covered by automated tests with a fake camera and a fake window. On the real device only quitting with Q or ESC has been observed (by the user, 2026-11-22); the exit codes themselves were not reported.
 
 ## Camera Permissions
 
@@ -320,11 +320,11 @@ If the camera cannot be opened on macOS, the program prints the likely host app 
 | Closing the video window | Quit. |
 | `Ctrl+C` in the terminal | Interrupt; the camera is still released and the program exits with code `130`. |
 
-Q and ESC are read by the OpenCV window, not by the terminal. Click the video window first so that it has keyboard focus. ESC works with any keyboard layout; on non-Latin layouts (for example Cyrillic) the physical Q key may produce another character and not quit. In every case the code releases the camera before the program exits. These controls are covered by tests with a fake window but have not yet been tried on the real device (verification levels 3 and 4 are pending).
+Q and ESC are read by the OpenCV window, not by the terminal. Click the video window first so that it has keyboard focus. ESC works with any keyboard layout; on non-Latin layouts (for example Cyrillic) the physical Q key may produce another character and not quit. In every case the code releases the camera before the program exits. These controls are covered by tests with a fake window. On the real device the user confirmed on 2026-11-22 that the window closes with Q or ESC; closing the window with the mouse and Ctrl+C have not been reported.
 
 ## Current Limitations
 
-- **Device not verified.** Opening the camera on the target Mac (level 3) and live video observed by the user (level 4) have not been confirmed, so Phase 1 is not complete.
+- **Real-device check covers the basics only.** On 2026-11-22 the user confirmed live video, a visible FPS indicator and the window closing with Q or ESC. Not reported: the FPS value, the probe output, closing the window with the mouse, minimizing it, and Ctrl+C on the real device.
 - **Tests use fakes only.** The automated tests replace the camera, clock and OpenCV window calls with fakes. They exercise the display loop and the program's exit paths, but not the real AVFoundation device, the real Cocoa window, window focus or real key presses.
 - **No camera access from Claude Code.** Capture was not authorized when Python was launched from Claude Code; the live test must be run from Terminal or another terminal app with camera access.
 - **Two different FPS measurements.** The on-screen FPS measures the whole display loop (read, overlay, show, key polling), not the camera's nominal frame rate. The probe measures the rate of frame reads without a window. Both depend on the device, its settings and system load, and no reference values are recorded in this repository.
@@ -345,7 +345,7 @@ Each step is gated by validation of the previous one. Work does not move to the 
 | Phase | Scope | Status |
 | --- | --- | --- |
 | Phase 0: Environment inspection & initialization | Inspect the development environment and initialize the repository and virtual environment. | DONE |
-| Phase 1: Camera system | Live video, measured FPS, Q/ESC exit. | Code written and tested automatically; awaiting device verification and user visual validation. |
+| Phase 1: Camera system | Live video, measured FPS, Q/ESC exit. | DONE (live video, visible FPS and Q/ESC exit confirmed by the user on 2026-11-22). |
 | Phase 2: Target selection (tentative) | Fixed central reticle (crosshair), the F key as an experimental proxy for a voluntary focus intention, local event logging (session files under `data/sessions/`, never committed). | Not started |
 | Phase 3: Visual object detection (tentative) | A local, Apple-Silicon-compatible detector to identify the object under the reticle. Model choice to be evaluated; weights are never committed. | Not started |
 | Phase 4: Focus mode (tentative) | Candidate target-specific assistance (for example highlighting, magnification, contrast enhancement or de-emphasis of distractors around the selected target) plus metrics. Which assistance helps, if any, is an open question. | Not started |

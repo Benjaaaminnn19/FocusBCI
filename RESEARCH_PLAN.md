@@ -1,7 +1,7 @@
 # FocusBCI Research Plan
 
 **Track:** IDEA-000, Voluntary Targeted Attention Interface (idea status: RESEARCHING)
-**Plan version:** 0.1 (draft; internal integrity review only, no external scientific review; not pre-registered)
+**Plan version:** 0.1.1 (draft; internal integrity review only, no external scientific review; not pre-registered)
 **Date:** 2026-11-22
 **Data collected under this plan:** none
 
@@ -40,7 +40,7 @@ verified, (4) observed and confirmed by the user. Levels are never skipped or me
 | Phase | Name | Status |
 | --- | --- | --- |
 | Phase 0 | Environment inspection & initialization | DONE |
-| Phase 1 | Camera system (live video + measured FPS + Q/ESC exit) | Code written and tested automatically; awaiting user visual validation |
+| Phase 1 | Camera system (live video + measured FPS + Q/ESC exit) | DONE (live video, visible FPS and Q/ESC exit confirmed by the user on 2026-11-22) |
 | Phase 2 | Target selection (central reticle + F key proxy + local event logging) | Tentative; not started |
 | Phase 3 | Visual object detection (local, Apple-Silicon-compatible detector) | Tentative; not started |
 | Phase 4 | Focus mode (candidate target-specific assistance + metrics) | Tentative; not started |
@@ -54,8 +54,8 @@ Phase 1 verification levels:
 | --- | --- |
 | 1. Code written | Reached: `src/vision/camera.py`, `src/vision/fps.py`, `src/camera_test.py`. |
 | 2. Automated tests passed | Reached: hardware-free `unittest` suite in `tests/` (fake capture device, fake clock and fake OpenCV window calls), all passing at the time of writing. It covers the camera layer, the FPS meter, the overlay, argument parsing, the headless probe, the live window loop and the exit paths of the program entry point (`main()`); it does not exercise the real camera, the real window or real key presses. Run with `.venv/bin/python -m unittest discover -s tests -v`. |
-| 3. Device/hardware verified | **Not reached.** When Python was launched from Claude Code's shell, macOS attributed the camera request to the Claude Code command-line bundle, which declares no camera usage description; OpenCV reported "not authorized to capture video (status 0)" and the device was not opened. |
-| 4. Observed and confirmed by the user | **Not reached.** Requires the user to run `.venv/bin/python -m src.camera_test` from the repository root in Terminal.app (Applications > Utilities > Terminal) or another terminal app granted camera access, and to confirm live video, a visible FPS value and a clean exit via Q/ESC. |
+| 3. Device/hardware verified | **Reached on 2026-11-22** through the user's own live run (see level 4). The agent could not reach it: when Python was launched from Claude Code's shell, macOS attributed the camera request to the Claude Code command-line bundle, which declares no camera usage description; OpenCV reported "not authorized to capture video (status 0)" and the device was not opened. |
+| 4. Observed and confirmed by the user | **Reached on 2026-11-22:** the user ran `src/camera_test.py` from their own terminal on this Mac and confirmed live video, a visible FPS indicator and the window closing with Q or ESC (command: `.venv/bin/python -m src.camera_test` from the repository root, run outside the agent's shell). Not reported, and therefore not recorded: the FPS value, the probe output, closing the window with the mouse, minimizing it, and Ctrl+C on the real device. |
 
 ### Position in the idea lifecycle
 
@@ -189,16 +189,16 @@ Blocks in square brackets do not exist yet. Only the first two blocks have code.
 ```text
   +---------------------------+
   | Camera device             |  Phase 1 | IMPLEMENTED (unit-tested with a fake capture
-  | built-in camera, OpenCV,  |          | device and fake clock); opening the real device
-  | AVFoundation backend      |          | on this Mac NOT yet verified
+  | built-in camera, OpenCV,  |          | device and fake clock); real device opened
+  | AVFoundation backend      |          | on this Mac in the user's run (2026-11-22)
   +-------------+-------------+
                 |
                 v
   +---------------------------+
   | Frame (BGR) + live window |  Phase 1 | FPS meter, overlay, probe and window loop:
   | + measured FPS overlay    |          | IMPLEMENTED (unit-tested; window loop with a
-  |                           |          | fake window); real window and live video NOT
-  |                           |          | yet observed by the user
+  |                           |          | fake window); live video, FPS and Q/ESC exit
+  |                           |          | confirmed by the user (2026-11-22)
   +-------------+-------------+
                 |
                 v
@@ -235,8 +235,8 @@ will combine it with the current frame and what lies under the reticle, and log 
 
 | Block | Phase | Implementation status | Evidence label | Location / how tested |
 | --- | --- | --- | --- | --- |
-| Camera device | 1 | Code written; automated tests passed | IMPLEMENTED (automated tests only) | `src/vision/camera.py`: `Camera`, `CameraConfig`, `list_cameras`, `CameraError` / `CameraOpenError` / `CameraNotFoundError` / `CameraReadError`; AVFoundation backend on macOS; waits for the first valid frame within a timeout; retries failed reads for up to 2 s before reporting the camera as lost; separates "no camera at this index" (device enumeration, no capture) from permission or busy errors; idempotent open/release; context manager. Tested in `tests/test_camera.py` with an injected fake capture factory, device lister, clock and sleep. Real-device opening not verified. |
-| Frame + live window + FPS | 1 | Code written; automated tests passed | IMPLEMENTED (automated tests only; the window loop with a fake window) | `src/vision/fps.py`: `FpsMeter` (frames / elapsed seconds over 0.5 s windows on `time.monotonic`, exponential smoothing across windows, `None` until a full window is measured). `src/camera_test.py`: overlay title "FOCUSBCI — CAMERA TEST" top-left, FPS top-right ("FPS: --" until measured), "Q / ESC: quit" bottom-left; exits on Q, q, ESC or window close; headless `--probe-frames N` mode. Tested in `tests/test_fps.py` and `tests/test_camera_test_app.py` (fake window, fake camera; no real window or camera). Live video not observed by the user. |
+| Camera device | 1 | Done; real device opened in the user's live run (level 3) | IMPLEMENTED (automated tests; user's live run) | `src/vision/camera.py`: `Camera`, `CameraConfig`, `list_cameras`, `CameraError` / `CameraOpenError` / `CameraNotFoundError` / `CameraReadError`; AVFoundation backend on macOS; waits for the first valid frame within a timeout; retries failed reads for up to 2 s before reporting the camera as lost; separates "no camera at this index" (device enumeration, no capture) from permission or busy errors; idempotent open/release; context manager. Tested in `tests/test_camera.py` with an injected fake capture factory, device lister, clock and sleep. Real device opened in the user's live run on 2026-11-22. |
+| Frame + live window + FPS | 1 | Done; live video confirmed by the user (level 4) | IMPLEMENTED (automated tests, the window loop with a fake window; user's live run) | `src/vision/fps.py`: `FpsMeter` (frames / elapsed seconds over 0.5 s windows on `time.monotonic`, exponential smoothing across windows, `None` until a full window is measured). `src/camera_test.py`: overlay title "FOCUSBCI — CAMERA TEST" top-left, FPS top-right ("FPS: --" until measured), "Q / ESC: quit" bottom-left; exits on Q, q, ESC or window close; headless `--probe-frames N` mode. Tested in `tests/test_fps.py` and `tests/test_camera_test_app.py` (fake window, fake camera; no real window or camera). On 2026-11-22 the user confirmed live video, a visible FPS indicator and the window closing with Q or ESC; the FPS value was not reported. |
 | Central reticle | 2 | Not implemented | Engineering component; no research claim on its own | Planned overlay at the image centre. |
 | Object detector | 3 | Not implemented | HYPOTHESIS for this pipeline and hardware (general object detection is DEMONSTRATED in computer vision, for example Redmon et al., 2016) | Local, Apple-Silicon-compatible detector; model choice to be evaluated; weights never committed (excluded by `.gitignore`). |
 | F-key intention proxy | 2 | Not implemented | HYPOTHESIS (H-T2, H-T4) | Keyboard event as a stand-in for a voluntary intention. |
@@ -484,14 +484,14 @@ excluded trials with the reason for exclusion.
   identification accuracy (H-T1) cannot be measured.
 - **Single camera.** One built-in MacBook Air camera: monocular (no depth), fixed field of view,
   facing the user. Aligning targets with the reticle may be impractical with this arrangement.
-- **Phase 1 is not visually validated.** Verification level 2 is reached; level 3 (device opened
-  on this Mac) and level 4 (live video observed and confirmed by the user) are not, and the live
-  window loop is tested only with a fake window. Camera access failed when Python was launched
-  from Claude Code's shell, so the live test must be run from Terminal.app (or another terminal
-  app granted camera access). On the first run macOS shows a camera-permission dialog: click
-  Allow, then run the command again. If access is enabled manually in System Settings > Privacy &
-  Security > Camera, quit the terminal app (Cmd+Q) and reopen it before retrying. macOS privacy
-  controls are never bypassed.
+- **Phase 1 was validated by eye only.** On 2026-11-22 the user confirmed live video, a visible
+  FPS indicator and the window closing with Q or ESC (levels 3 and 4). The FPS value was not
+  reported, so no reference frame rate exists, and the window loop is otherwise tested only with a
+  fake window. Camera access fails when Python is launched from Claude Code's shell, so live
+  tests must be run from Terminal.app (or another terminal app granted camera access). On the
+  first run macOS shows a camera-permission dialog: click Allow, then run the command again. If
+  access is enabled manually in System Settings > Privacy & Security > Camera, quit the terminal
+  app (Cmd+Q) and reopen it before retrying. macOS privacy controls are never bypassed.
 - **Timing precision is limited.** The on-screen FPS is a smoothed display value. In the current
   code, key presses are polled once per displayed frame via `cv2.waitKeyEx(1)`, so software latency
   resolution is bounded by the frame interval. Camera-to-display latency is not measured. OpenCV's GUI is not a validated
@@ -640,3 +640,4 @@ only; no identifiers or page numbers are given here.
 | Version | Date | Change |
 | --- | --- | --- |
 | 0.1 | 2026-11-22 | First draft, revised the same day after an internal scientific-integrity review (threshold timing, reaction-time reference event, test-coverage wording, two verified references added), then after a cross-document consistency review (pilot ethics wording aligned with `CLAUDE.md`), then aligned with the Phase 1 code revision that followed the code review (read timeout, device enumeration, window-loop tests). No data collected. Phase 1 at verification level 2. |
+| 0.1.1 | 2026-11-22 | Status update only, no change to the research design: Phase 1 reached verification levels 3 and 4 after the user's live run (live video, visible FPS indicator, Q/ESC exit). No FPS value recorded; no data collected. |

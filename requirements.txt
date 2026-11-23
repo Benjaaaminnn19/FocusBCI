@@ -1,7 +1,7 @@
 # FocusBCI — Phase 1 runtime dependencies (camera only).
 # Versions pinned to the set installed and unit-tested on macOS 27 / Apple
 # Silicon (arm64) with Python 3.12. Live camera capture with these versions
-# is pending confirmation on the target Mac (see README.md, Current Limitations).
+# was confirmed by the user on the development Mac on 2026-11-22.
 # Add new dependencies only when a phase requires them.
 
 # Camera capture (AVFoundation backend) + GUI window (Cocoa backend).
