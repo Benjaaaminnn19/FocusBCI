@@ -1,17 +1,26 @@
-"""Shared fakes for the Phase 2 tests.
+"""Shared fakes for the Phase 2 and Phase 3 tests.
 
-Everything here is synthetic: no camera, no window, no real git, no real session data. Files
-written by tests go to temporary directories only.
+Everything here is synthetic: no camera, no window, no real git, no real session data, no model
+file. Files written by tests go to temporary directories only.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import errno
+import hashlib
 import subprocess
+import threading
+import weakref
 from unittest import mock
 
 import cv2
 import numpy as np
+
+from src.detection.model_file import ModelSpec
+from src.detection.registry import YOLOX_S
+from src.detection.result import Detection, DetectionResult, InferenceError
+from src.session.detection_schema import COCO80_CLASS_NAMES
 
 F, f, Q, ESC = ord("F"), ord("f"), ord("q"), 27
 
@@ -152,9 +161,10 @@ class FakeGitRunner:
     """Replacement for ``subprocess.run`` limited to the git calls of ``src.session.metadata``."""
 
     def __init__(self, *, ignored=True, commit="0123456789abcdef0123456789abcdef01234567", porcelain="", error=None,
-                 returncodes=None):
+                 returncodes=None, ignored_paths=None):
         self.returncodes = dict(returncodes or {})  # e.g. {"status": 128}: that subcommand fails
         self.ignored = ignored
+        self.ignored_paths = dict(ignored_paths or {})  # path prefix -> answer, e.g. {"models/": True}
         self.commit = commit
         self.porcelain = porcelain
         self.error = error
@@ -172,7 +182,8 @@ class FakeGitRunner:
         if subcommand == "status":
             return subprocess.CompletedProcess(args, 0, self.porcelain, "")
         if subcommand == "check-ignore":
-            code = {True: 0, False: 1, None: 128}[self.ignored]
+            answer = next((v for prefix, v in self.ignored_paths.items() if args[-1].startswith(prefix)), self.ignored)
+            code = {True: 0, False: 1, None: 128}[answer]
             return subprocess.CompletedProcess(args, code, "", "")
         raise AssertionError(f"unexpected git call {args}")
 
@@ -195,3 +206,158 @@ class FaultyWriter:
         if self.chunk is not None:
             data = data[: self.chunk]
         return self._write(fd, data)
+
+
+class LockedClock:
+    """Thread-safe fake monotonic clock for tests with a real worker thread: each call adds ``step`` under a lock."""
+
+    def __init__(self, start: float = 1e6, step: float = 0.25) -> None:
+        self._lock = threading.Lock()
+        self.now = start
+        self.step = step
+        self.calls = 0
+
+    def __call__(self) -> float:
+        with self._lock:
+            self.now += self.step
+            self.calls += 1
+            return self.now
+
+
+def make_detection(label: str = "cup", box_px=(0, 0, 10, 10), score: float = 0.9, class_id: int | None = None) -> Detection:
+    """A synthetic detection; ``class_id`` defaults to the label's COCO index."""
+    if class_id is None:
+        class_id = COCO80_CLASS_NAMES.index(label)
+    return Detection(class_id, label, float(score), tuple(int(v) for v in box_px))
+
+
+def make_result(detections=(), *, inference_index: int = 1, frame_index: int = 0, frame_size_px=(64, 48),
+                t_frame_read_end: float = 1e6, t_infer_start: float = 1e6 + 0.01,
+                t_infer_end: float = 1e6 + 0.06) -> DetectionResult:
+    """A synthetic completed inference (raw clock times)."""
+    return DetectionResult(inference_index, frame_index, tuple(frame_size_px), t_frame_read_end, t_infer_start,
+                           t_infer_end, tuple(detections))
+
+
+def synthetic_model_spec(data: bytes, *, file_name: str = "synthetic_model.onnx", **overrides) -> ModelSpec:
+    """The registered YOLOX-S spec with the size and SHA-256 of synthetic ``data`` (not a model)."""
+    return dataclasses.replace(YOLOX_S, file_name=file_name, size_bytes=len(data),
+                               sha256=hashlib.sha256(data).hexdigest(), **overrides)
+
+
+class FakeDetector:
+    """Scripted detector. ``outputs`` are returned by successive ``detect`` calls (then ``()``).
+
+    With ``gated=True`` each call signals entry and blocks until :meth:`release` (threading
+    semaphores, 10 s safety timeout), so tests with a real worker thread need no sleeps. Only a weak
+    reference and the pixel sum of each frame are kept, never the frame.
+    """
+
+    def __init__(self, outputs=(), *, gated: bool = False, error: BaseException | None = None) -> None:
+        self.outputs = list(outputs)
+        self.gated = gated
+        self.error = error
+        self._lock = threading.Lock()
+        self._entered = threading.Semaphore(0)
+        self._permits = threading.Semaphore(0)
+        self.frame_refs: list = []
+        self.frame_sums: list[int] = []
+        self.calls = 0
+
+    def detect(self, frame):
+        with self._lock:
+            self.calls += 1
+            self.frame_refs.append(weakref.ref(frame))
+        if self.gated:
+            self._entered.release()
+            if not self._permits.acquire(timeout=10):
+                raise AssertionError("FakeDetector was never released")
+        with self._lock:
+            self.frame_sums.append(int(np.asarray(frame).sum()))
+            if self.error is not None:
+                raise self.error
+            return self.outputs.pop(0) if self.outputs else ()
+
+    def wait_entered(self, timeout: float = 10) -> bool:
+        return self._entered.acquire(timeout=timeout)
+
+    def release(self, count: int = 1) -> None:
+        for _ in range(count):
+            self._permits.release()
+
+    def runtime_info(self) -> dict:
+        return {"runtime": "fake_detector", "engine": None, "backend": None, "target": None, "num_threads": None}
+
+
+class FakeDetectionRunner:
+    """Synchronous ``DetectionRunner`` for app tests: no thread, so the app's ``FakeClock`` stays deterministic.
+
+    A submitted frame is copied; ``detector.detect`` runs on the main thread during the
+    ``delay_takes``-th ``take_new_result`` call after the submit, which returns that result (with
+    ``delay_takes=1`` every result is shown from the next frame on). Inference times are
+    ``(t_end - infer_s, t_end)`` with ``t_end`` one clock reading at completion. A detector
+    exception is stored and re-raised by the next :meth:`raise_if_failed` as ``InferenceError``.
+    Build one with :meth:`factory`, which also records every runner it creates.
+    """
+
+    SCHEDULING = "synchronous_fake_for_tests"
+
+    def __init__(self, detector, clock, *, delay_takes: int = 1, infer_s: float = 0.002) -> None:
+        self.detector = detector
+        self.clock = clock
+        self.delay_takes = delay_takes
+        self.infer_s = infer_s
+        self.job = None
+        self.result: DetectionResult | None = None
+        self.error: BaseException | None = None
+        self.completed = 0
+        self.submitted: list[int] = []
+        self.start_calls = 0
+        self.close_calls = 0
+
+    @classmethod
+    def factory(cls, created: list, **options):
+        def make(detector, clock):
+            runner = cls(detector, clock, **options)
+            created.append(runner)
+            return runner
+
+        make.SCHEDULING = cls.SCHEDULING
+        return make
+
+    def start(self) -> None:
+        self.start_calls += 1  # no thread to start; counted so tests can check the app calls it
+
+    def raise_if_failed(self) -> None:
+        if self.error is not None:
+            raise InferenceError(f"The detection worker failed ({type(self.error).__name__}).") from self.error
+
+    def take_new_result(self) -> DetectionResult | None:
+        if self.result is None and self.job is not None and self.error is None:
+            self.job[0] -= 1
+            if self.job[0] <= 0:
+                _, frame_index, frame, size, t_read_end = self.job
+                self.job = None
+                try:
+                    detections = self.detector.detect(frame)
+                    t_end = self.clock()
+                    self.result = DetectionResult(self.completed + 1, frame_index, size, t_read_end,
+                                                  max(t_read_end, t_end - self.infer_s), t_end, detections)
+                    self.completed += 1
+                except Exception as exc:
+                    self.error = exc
+        result, self.result = self.result, None
+        return result
+
+    def submit_if_idle(self, frame_index: int, frame, t_read_end: float) -> bool:
+        if self.close_calls or self.error is not None or self.job is not None or self.result is not None:
+            return False
+        height, width = frame.shape[:2]
+        self.job = [self.delay_takes, frame_index, frame.copy(), (int(width), int(height)), t_read_end]
+        self.submitted.append(frame_index)
+        return True
+
+    def close(self, timeout_s: float = 5.0) -> bool:
+        self.close_calls += 1
+        self.job = None
+        return True

@@ -7,7 +7,9 @@ Run from the repository root:
 The output is DESCRIPTIVE ONLY: counts plus n / min / median / max of timing series from one
 session. It is not a test of any hypothesis, applies no thresholds and prints no percentiles. It
 shows the file's base name only (no folders; the name itself encodes the session start time) and
-no wall-clock fields. Text values from the file are echoed only when they are known values.
+no wall-clock fields. Text values from the file are echoed only when they are known values. With
+the Phase 3 detector on, object labels are printed only if they are COCO class names that are not
+excluded (so ``person`` is never printed, even from a malformed file); candidate labels never.
 Exit codes: 0 parsed (complete or incomplete), 2 invalid arguments, 5 invalid or unreadable file.
 """
 
@@ -26,11 +28,24 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from src.session.detection_schema import (
+    COCO80_CLASS_NAMES,
+    DETECTOR_MODEL_NAMES,
+    EXCLUDED_CLASSES,
+    TARGET_RULES,
+    TARGET_STATUSES,
+)
 from src.session.schema import (
     ANALYSIS_ROLE,
+    CANDIDATE_FIELDS,
+    DETECTION_TARGET_FIELDS,
+    DETECTOR_FIELDS,
+    DETECTOR_PRIVACY,
     END_REASONS,
     LIGHTING_LEVELS,
     LIST_ELEMENTS,
+    NO_RESULT_STATUS,
+    OPTIONAL_FIELDS,
     REJECT_REASONS,
     REQUIRED_FIELDS,
     RESERVED_KEYS,
@@ -38,6 +53,7 @@ from src.session.schema import (
     SCHEMA_MAJOR,
     SCHEMA_PREFIX,
     SELECTION_PAYLOAD,
+    SELECTION_TARGET_FIELDS,
     SESSION_KIND,
 )
 
@@ -47,6 +63,8 @@ CLOCK_MISMATCH_TOLERANCE_S = 2.0
 MAX_ABS_INT = 2**53
 _VERSION_TEXT = re.compile(r"^[0-9A-Za-z.+_-]{1,32}$")
 _HEX_TEXT = re.compile(r"^[0-9a-f]{40}$")
+_SHA256_TEXT = re.compile(r"^[0-9a-f]{64}$")
+_RESULT_FIELDS = ("inference_index", "result_frame_index", "result_age_at_frame_s", "result_age_at_key_s")
 _KNOWN_RULES = ("min_gap_since_previous_focus_key_event",)
 
 
@@ -120,7 +138,9 @@ def _check_record(record: dict, issues: list[str]) -> bool:
         issues.append(f"warning: line {line}: unknown record type ignored")
         return False
     ok = True
-    for name, allowed in {"seq": (int,), "t_s": (int, float), **spec}.items():
+    optional = OPTIONAL_FIELDS.get(rtype, {})
+    checks = {"seq": (int,), "t_s": (int, float), **spec, **{name: kinds for name, kinds in optional.items() if name in record}}
+    for name, allowed in checks.items():
         if name not in record:
             issues.append(f"error: line {line}: {rtype} lacks field {name!r}")
             ok = False
@@ -130,7 +150,7 @@ def _check_record(record: dict, issues: list[str]) -> bool:
         elif isinstance(record[name], list) and name in LIST_ELEMENTS and not _list_ok(record[name], *LIST_ELEMENTS[name]):
             issues.append(f"error: line {line}: {rtype}.{name} has the wrong length or element types")
             ok = False
-    unknown = set(record) - set(spec) - RESERVED_KEYS - {"_line"}
+    unknown = set(record) - set(spec) - set(optional) - RESERVED_KEYS - {"_line"}
     if unknown:
         issues.append(f"warning: line {line}: {len(unknown)} unknown field(s) ignored")
     if ok:
@@ -146,6 +166,117 @@ def _wall(text: object) -> datetime | None:
         return datetime.strptime(str(text), "%Y-%m-%dT%H:%M:%SZ")
     except ValueError:
         return None
+
+
+def _check_object(value: object, spec: dict, where: str, issues: list[str]) -> bool:
+    """Exact-type check of a nested object (missing or mistyped fields are errors; unknown ones warnings)."""
+    if not isinstance(value, dict):
+        issues.append(f"error: {where} is not an object")
+        return False
+    ok = True
+    for name, allowed in spec.items():
+        if name not in value:
+            issues.append(f"error: {where} lacks field {name!r}")
+            ok = False
+        elif type(value[name]) not in allowed:
+            issues.append(f"error: {where}.{name} has type {type(value[name]).__name__}")
+            ok = False
+        elif isinstance(value[name], list) and name in LIST_ELEMENTS and not _list_ok(value[name], *LIST_ELEMENTS[name]):
+            issues.append(f"error: {where}.{name} has the wrong length or element types")
+            ok = False
+    unknown = set(value) - set(spec)
+    if unknown:
+        issues.append(f"warning: {where} has {len(unknown)} unknown field(s) ignored")
+    return ok
+
+
+def excluded_labels(start: dict) -> frozenset[str]:
+    """The shared excluded classes plus any the file lists; used by the label guard."""
+    detector = _dict(start.get("detector"))
+    listed = detector.get("excluded_classes")
+    extra = {name for name in listed if isinstance(name, str)} if isinstance(listed, list) else set()
+    return frozenset(EXCLUDED_CLASSES) | extra
+
+
+def label_ok(detection: object, excluded: frozenset[str]) -> bool:
+    """Label guard: a COCO class name, consistent with its class id, and not excluded."""
+    if not isinstance(detection, dict):
+        return False
+    label, class_id = detection.get("label"), detection.get("class_id")
+    return (
+        isinstance(label, str)
+        and label in COCO80_CLASS_NAMES
+        and label not in excluded
+        and type(class_id) is int
+        and 0 <= class_id < len(COCO80_CLASS_NAMES)
+        and COCO80_CLASS_NAMES[class_id] == label
+    )
+
+
+def _check_detection(first: dict, valid: list[dict], end: dict | None, issues: list[str]) -> None:
+    """Nested and cross-record checks of the Phase 3 additions (silent for files without them)."""
+    detector = first.get("detector")
+    on = isinstance(detector, dict)
+    if on:
+        where = "session_start.detector"
+        if _check_object(detector, DETECTOR_FIELDS, where, issues):
+            if not _SHA256_TEXT.match(detector["model_sha256"]) or not _SHA256_TEXT.match(detector["class_list_sha256"]):
+                issues.append(f"error: {where} has a malformed SHA-256 value")
+            if detector["privacy"] != DETECTOR_PRIVACY:
+                issues.append(f"error: {where}.privacy differs from the format's fixed privacy values")
+    if on != (first.get("phase") == 3):
+        issues.append("warning: session_start.phase and the presence of a detector block disagree")
+    excluded = excluded_labels(first)
+
+    detections = [r for r in valid if r["type"] == "detection"]
+    if detections and not on:
+        issues.append("warning: detection records without a session_start.detector block")
+    expected = 1
+    for record in detections:
+        line = record["_line"]
+        if record["inference_index"] != expected:
+            issues.append(f"warning: line {line}: inference_index {record['inference_index']} (gap or repeat; expected {expected})")
+        expected = record["inference_index"] + 1
+        if not record["t_frame_read_end_s"] <= record["t_infer_start_s"] <= record["t_infer_end_s"]:
+            issues.append(f"warning: line {line}: detection times are not in order (frame read, inference start, end)")
+        if record["frame_index"] > record["shown_from_frame_index"] or record["n_detections"] < 0:
+            issues.append(f"warning: line {line}: detection frame indices or count are inconsistent")
+
+    for record in (r for r in valid if r["type"] == "selection_commit"):
+        line = record["_line"]
+        present = [name in record for name in SELECTION_TARGET_FIELDS]
+        if any(present) and not all(present):
+            issues.append(f"error: line {line}: selection_commit has only some of the detector target fields")
+            continue
+        if not any(present):
+            if on:
+                issues.append(f"warning: line {line}: selection_commit lacks the detector target fields")
+            continue
+        if not on:
+            issues.append(f"warning: line {line}: selection_commit has detector target fields but no detector block")
+        status, target = record["target_status"], record["target"]
+        if status not in TARGET_STATUSES:
+            issues.append(f"error: line {line}: selection_commit.target_status is an unexpected value")
+        if (status == TARGET_STATUSES[0]) != (target is not None):
+            issues.append(f"error: line {line}: selection_commit.target does not match its target_status")
+        result_null = [record[name] is None for name in _RESULT_FIELDS]
+        if status == NO_RESULT_STATUS and (not all(result_null) or record["candidates"]):
+            issues.append(f"error: line {line}: no_result_yet selection with result fields or candidates")
+        if status != NO_RESULT_STATUS and any(result_null):
+            issues.append(f"error: line {line}: selection_commit lacks its result fields")
+        objects = [] if target is None else [("target", target, DETECTION_TARGET_FIELDS)]
+        objects += [(f"candidates[{i}]", c, CANDIDATE_FIELDS) for i, c in enumerate(record["candidates"])]
+        for name, value, spec in objects:
+            if _check_object(value, spec, f"line {line}: selection_commit.{name}", issues) and not label_ok(value, excluded):
+                issues.append(f"error: line {line}: selection_commit.{name}.label is an unexpected value")
+
+    if end is not None:
+        if on and "detection_results" not in end:
+            issues.append("warning: session_end lacks detection_results")
+        elif "detection_results" in end and end["detection_results"] != len(detections):
+            issues.append(
+                f"warning: session_end.detection_results={end['detection_results']} but {len(detections)} records are present"
+            )
 
 
 def read_session(path: Path) -> SessionReport:
@@ -230,6 +361,7 @@ def read_session(path: Path) -> SessionReport:
             mismatch = (end_wall - start_wall).total_seconds() - end["t_s"]
             if abs(mismatch) > CLOCK_MISMATCH_TOLERANCE_S:
                 issues.append(f"warning: wall clock and monotonic clock differ by {mismatch:.0f} s (sleep or clock change?)")
+    _check_detection(first, valid, end, issues)
 
     if report.errors():
         report.status = "invalid"
@@ -271,7 +403,7 @@ def describe(report: SessionReport, file_name: str) -> str:
     """Fixed-format, descriptive-only text from the records that passed validation."""
     lines = [
         "DESCRIPTIVE ONLY: single session, developer self-test, exploratory.",
-        "Not a test of H-T2, H-T3 or H-T4; no thresholds are defined. Times in seconds.",
+        "Not a test of H-T1, H-T2, H-T3 or H-T4; no thresholds are defined. Times in seconds.",
         f"File: {Path(file_name).name}",
         f"Status: {report.status}",
     ]
@@ -353,7 +485,82 @@ def describe(report: SessionReport, file_name: str) -> str:
             [k["gap_since_prev_focus_key_s"] for k in keys if not k["accepted"] and k["gap_since_prev_focus_key_s"] is not None],
         )
     )
+    if isinstance(start.get("detector"), dict):
+        lines += _describe_detection(start, valid, end)
     return "\n".join(lines)
+
+
+def _number(value: object) -> float | None:
+    return value if type(value) in (int, float) else None
+
+
+def _describe_detection(start: dict, valid: list[dict], end: dict | None) -> list[str]:
+    """Detector lines: guarded identifiers, counts and n/min/median/max series; candidate labels are never printed."""
+    detector = start["detector"]
+    sha = detector.get("model_sha256")
+    excluded = excluded_labels(start)
+    listed = detector.get("excluded_classes")
+    as_registered = isinstance(listed, list) and tuple(listed) == EXCLUDED_CLASSES
+    lines = [
+        "Detector (Phase 3, exploratory): "
+        f"model {_known(detector.get('model_name'), DETECTOR_MODEL_NAMES)}  "
+        f"SHA-256 {sha[:12] if isinstance(sha, str) and _SHA256_TEXT.match(sha) else 'unknown'}  "
+        f"rule {_known(detector.get('target_rule'), TARGET_RULES)}",
+        f"Detector settings: score threshold {_known(_number(detector.get('score_threshold')))}, "
+        f"candidate floor {_known(_number(detector.get('candidate_floor')))}, "
+        f"max result age {_known(_number(detector.get('max_result_age_s')))} s, "
+        f"excluded classes as registered {_flag(as_registered)}",
+    ]
+    detections = [r for r in valid if r["type"] == "detection"]
+    logged = end.get("detection_results") if end is not None else None
+    lines.append(
+        f"Detection results: {len(detections)} records"
+        + (f" (session_end.detection_results {logged})" if type(logged) is int else "")
+    )
+    commits = [r for r in valid if r["type"] == "selection_commit" and "target_status" in r]
+    key_frames = {
+        k["selection_index"]: k["frame_index"] for k in valid if k["type"] == "focus_key" and k["accepted"]
+    }
+    lags = [
+        key_frames[c["selection_index"]] - c["result_frame_index"]
+        for c in commits
+        if type(c.get("result_frame_index")) is int and c["selection_index"] in key_frames
+    ]
+    ages = {name: [c[name] for c in commits if _number(c.get(name)) is not None] for name in _RESULT_FIELDS[2:]}
+    lines += [
+        _series_line(
+            "inference duration (t_infer_end_s - t_infer_start_s)", [d["t_infer_end_s"] - d["t_infer_start_s"] for d in detections]
+        ),
+        _series_line("result age at frame, accepted selections", ages["result_age_at_frame_s"]),
+        _series_line("result age at key, accepted selections", ages["result_age_at_key_s"]),
+        _series_line("frame lag at selection (key frame_index - result_frame_index)", lags),
+    ]
+    statuses = {status: 0 for status in TARGET_STATUSES}
+    unexpected_status = 0
+    labels: dict[str, int] = {}
+    unexpected_label = 0
+    for commit in commits:
+        status = commit["target_status"]
+        if status in statuses:
+            statuses[status] += 1
+        else:
+            unexpected_status += 1
+        target = commit.get("target")
+        if target is not None:
+            if label_ok(target, excluded):
+                labels[target["label"]] = labels.get(target["label"], 0) + 1
+            else:
+                unexpected_label += 1
+    status_text = ", ".join(f"{name}={n}" for name, n in statuses.items())
+    lines.append(
+        f"Target status at accepted selections: {status_text}"
+        + (f", unexpected value={unexpected_status}" if unexpected_status else "")
+    )
+    label_items = [f"{name}={n}" for name, n in sorted(labels.items())]
+    if unexpected_label:
+        label_items.append(f"unexpected value={unexpected_label}")
+    lines.append(f"Target labels at accepted selections: {', '.join(label_items) if label_items else 'none'}")
+    return lines
 
 
 def main(argv: list[str] | None = None) -> int:

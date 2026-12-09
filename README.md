@@ -1,6 +1,6 @@
 # FocusBCI
 
-Status (2026-11-23): experimental research platform at a very early stage. Phase 0 is done. Phase 1 (camera system) is done: its code is written, its automated tests pass, and on 2026-11-22 the user confirmed live video with a visible FPS indicator and a clean Q/ESC exit on the target Mac; the camera test was refactored for Phase 2, and the user re-confirmed the refactored version live on 2026-11-23. Phase 2 (target selection: fixed central reticle, the F key as an experimental proxy, local session logging) is **done** (confirmed by the user on 2026-11-23): its code is written, its hardware-free automated tests pass, its session log shows that it opened the real camera on the development Mac, and the user confirmed that it works. The live check was a single-person exploratory developer self-test in two short sessions, under no protocol and not a test of any hypothesis, and some details were not separately reported (see [Current Proof of Concept](#current-proof-of-concept)). Phase 3 is tentative and not started. Apart from these two applications and the session summary tool, nothing described in this README (including everything under [Long-Term Vision](#long-term-vision) and every phase after Phase 2 in the [Research Roadmap](#research-roadmap)) exists yet.
+Status (2026-11-23): experimental research platform at a very early stage. Phase 0 is done. Phase 1 (camera system) is done: its code is written, its automated tests pass, and on 2026-11-22 the user confirmed live video with a visible FPS indicator and a clean Q/ESC exit on the target Mac; the camera test was refactored for Phase 2, and the user re-confirmed the refactored version live on 2026-11-23. Phase 2 (target selection: fixed central reticle, the F key as an experimental proxy, local session logging) is **done** (confirmed by the user on 2026-11-23): its code is written, its hardware-free automated tests pass, its session log shows that it opened the real camera on the development Mac, and the user confirmed that it works. The live check was a single-person exploratory developer self-test in two short sessions, under no protocol and not a test of any hypothesis, and some details were not separately reported (see [Current Proof of Concept](#current-proof-of-concept)). Phase 3 (visual object detection) is **in progress**: an optional local object detector (`--model`) is written and passes hardware-free automated tests, and its model file was downloaded with the owner's approval and verified, but it has **not yet run with the camera** (see [Phase 3](#phase-3-visual-object-detection-in-progress)). Apart from these two applications, the optional detector, its probe and the session summary tool, nothing described in this README (including everything under [Long-Term Vision](#long-term-vision) and every phase after Phase 3 in the [Research Roadmap](#research-roadmap)) exists yet.
 
 ## Project documents
 
@@ -10,6 +10,9 @@ Status (2026-11-23): experimental research platform at a very early stage. Phase
 | `CLAUDE.md` | Working rules for contributors and AI agents, including the definitions of the evidence labels and verification levels used in every document. |
 | `RESEARCH_PLAN.md` | Research plan for the core track IDEA-000 (Voluntary Targeted Attention Interface). |
 | `IDEAS_BACKLOG.md` | Catalogue of registered research ideas and the idea lifecycle every new idea must follow. |
+| `THIRD_PARTY_NOTICES.md` | Attribution and licence (Apache-2.0) of the code adapted from the OpenCV Zoo for the Phase 3 detector. |
+| `experiments/IDEA-000/phase3_detector_protocol.md` | Draft Phase 3 protocol for hypotheses H-T1 and H-T3; every threshold and trial-design item is still to be fixed by the owner. |
+| `experiments/IDEA-000/deviations.md` | Deviation log for the IDEA-000 protocols (no entry yet). |
 
 ## What is FocusBCI?
 
@@ -23,6 +26,7 @@ What exists today is small:
 
 - **Phase 1:** a local camera test that shows live video with a measured frame rate. On 2026-11-22 the project owner ran it on the real camera and confirmed live video with a visible FPS indicator and a clean exit with Q or ESC. Its code has since been refactored to share helpers with Phase 2, and on 2026-11-23 the owner confirmed that the refactored version still works live.
 - **Phase 2 (done, confirmed by the user on 2026-11-23):** a target-selection application with a fixed central reticle and the F key as an experimental proxy for a voluntary focus intention, which logs timing and F-key events to a local session file, plus a tool that validates and summarises such a file. It passes hardware-free automated tests, and on 2026-11-23 the owner ran it on the real camera in an exploratory developer self-test and confirmed that it works.
+- **Phase 3 (in progress):** an optional, local, CPU-only object detector inside the target-selection application (`--model`). When it is on, the name of the everyday object under the reticle centre is shown and logged at each accepted F; no image is stored and `person` is never shown or logged. It passes hardware-free automated tests; it has not yet run with the camera.
 
 Everything else is planned, tentative or speculative, and is labelled as such.
 
@@ -58,8 +62,8 @@ The motivation is to find out, one step at a time and with measurable outcomes, 
 
 The scenario breaks down into separate hypotheses, summarized below; the authoritative formulations are the numbered hypotheses in `RESEARCH_PLAN.md`. All three are labelled **HYPOTHESIS**: none has been tested, no results exist, and thresholds and analyses are to be fixed in advance, as `RESEARCH_PLAN.md` describes, before any data is collected.
 
-- **Target identification** (Phase 2 done, Phase 3 tentative and not started; `RESEARCH_PLAN.md` H-T1 and H-T2). When the intended object is placed under a fixed central reticle and the F key is pressed, a local object detector identifies that object.
-  - Measured: the proportion of F-key selections in which the detected object matches the instructed target, and the time from key press to identification.
+- **Target identification** (Phase 2 done, Phase 3 in progress; `RESEARCH_PLAN.md` H-T1 to H-T3). When the intended object is held under a fixed central reticle and the F key is pressed, a local object detector identifies that object.
+  - Measured: presented-object selection accuracy, the proportion of cued live trials in which the logged object at the F press matches the cued object (system level; no frames are stored, so the detector's accuracy on its own is not measured), the time from key press to the logged selection, and, with the detector on, the display-loop rate and the age of the object label.
   - Not supported if: the match rate does not reach the minimum set in advance.
 - **Target-specific assistance** (Phases 4 and 5, tentative; `RESEARCH_PLAN.md` H-P1 to H-P4, tested two-sided because assistance could also hurt performance). In a defined visual task, at least one candidate assistance (highlighting, magnification, contrast enhancement or de-emphasis of distractors) improves performance compared with a no-assistance control condition.
   - Measured: response time and error rate in the task; optionally, self-reported workload.
@@ -83,17 +87,17 @@ Smart Lens / Eye Tracking
   -> Target-Specific Focus Assistance
 ```
 
-As a whole, this chain is **SPECULATIVE**. None of its components exists in this repository. The first prototype is planned to replace each stage with a non-invasive, locally running stand-in; so far only the camera input (Phase 1) and the reticle, F-key proxy and event log (Phase 2, done on 2026-11-23) have code:
+As a whole, this chain is **SPECULATIVE**. None of its components exists in this repository. The first prototype is planned to replace each stage with a non-invasive, locally running stand-in; so far only the camera input (Phase 1), the reticle, F-key proxy and event log (Phase 2, done on 2026-11-23) and an optional object detector (Phase 3, in progress, not yet run with the camera) have code:
 
 | Conceptual stage | First non-invasive stand-in | Current state |
 | --- | --- | --- |
 | Visual input (not a stage of the chain; needed by every stand-in) | Mac camera, Python, OpenCV | Phase 1: done; live video confirmed by the user on 2026-11-22, and for the refactored camera test again on 2026-11-23 |
 | Smart lens / eye tracking | Fixed central reticle (crosshair) | Phase 2: done; the user confirmed on 2026-11-23 that the app works; it knows nothing about what lies under it |
-| Visual target identification | Local object detector compatible with Apple Silicon | Phase 3, tentative; not implemented; model not chosen |
+| Visual target identification | Local object detector compatible with Apple Silicon | Phase 3, in progress: YOLOX-S from the OpenCV Zoo on the CPU, optional (`--model`); code passes hardware-free automated tests; not yet run with the camera |
 | Brain–computer interface and voluntary intention classification | The F key as an experimental proxy | Phase 2: done; used live by the user on 2026-11-23; a deliberate key press, not thought detection |
-| AI processing | Local processing of camera frames (detection and assistance logic), no cloud | Phases 3 and 4, tentative; not implemented |
+| AI processing | Local processing of camera frames (detection and assistance logic), no cloud | Detection: Phase 3, in progress (not yet run with the camera); assistance: Phase 4, tentative, not implemented |
 | Target-specific focus assistance | Candidate techniques such as highlighting, magnification, contrast enhancement or de-emphasis of distractors | Phase 4, tentative; not implemented; whether any of them helps is a HYPOTHESIS |
-| Measurement | Local event logging and metrics | Phase 2: local session file (JSON Lines) and a descriptive summary tool; used on the device for two exploratory developer self-test sessions on 2026-11-23. Metrics of Phases 3 to 5: tentative; not implemented |
+| Measurement | Local event logging and metrics | Phase 2: local session file (JSON Lines) and a descriptive summary tool; used on the device for two exploratory developer self-test sessions on 2026-11-23. Phase 3: detector timing and the object under the reticle added to the session file (not yet used on the device). Metrics of Phases 4 and 5: tentative; not implemented |
 
 ### Registered research ideas
 
@@ -101,7 +105,7 @@ The catalogue lives in `IDEAS_BACKLOG.md`. The ideas below are its first entries
 
 | ID | Idea | Status | Notes |
 | --- | --- | --- | --- |
-| IDEA-000 | Voluntary Targeted Attention Interface | RESEARCHING | Has a research plan; Phases 1 and 2 are done. Nothing of the attention assistance exists yet. |
+| IDEA-000 | Voluntary Targeted Attention Interface | RESEARCHING | Has a research plan; Phases 1 and 2 are done and Phase 3 (object detection) is in progress. Nothing of the attention assistance exists yet. |
 | IDEA-001 | Visual Perception & Neuroplasticity | PROPOSED | Whether specific perceptual training, sensory stimuli or assistive technologies produce measurable improvements in visual tasks. Any relevance to rehabilitation would be studied only where evidence and appropriate clinical supervision exist. It does not assume that myopia or astigmatism can be corrected, or that any form of blindness can be reversed, through brain training. No brain stimulation. |
 | IDEA-002 | AI-Assisted Cognitive Augmentation | PROPOSED | Whether AI-assisted interfaces could in future support voluntary attention, encoding, consolidation and retrieval of information, or adaptive learning. The long-term ambition, including bidirectional communication between brain and technology, is SPECULATIVE. It does not assume automatic IQ gains, perfect memory, direct transfer of knowledge or 100 % concentration. Implantable interfaces belong only to specialized clinical research by qualified institutions, never to this repository. |
 | IDEA-003 | Interactive Session Explorer & Smart-Lens Interface Simulation | PROPOSED | Registered on 2026-11-23. A dark, dashboard-style explorer of logged session events, in which clicking a node opens a panel describing what happened at that moment, and a simulated smart-lens-style heads-up interface in which the camera view and the central reticle stand in for a smart lens. Interface mockups were shown only in a chat conversation; nothing of this idea exists in this repository. Points are events (frames, key presses), not neurons: no brain imagery implying neural data, the F key is shown as a key press and never as a detected intention, and object labels are never faked. Local only: no server, network or cloud. Whether such interfaces help users or researchers is a HYPOTHESIS; a smart lens as an interface component is SPECULATIVE. |
@@ -157,7 +161,7 @@ Phase 1 counts as complete only when the user confirms live video with a visible
 
 **Phase 2: Target selection** (`src/target_selection.py`; IMPLEMENTED; done, confirmed by the user on 2026-11-23). The application shows the live video with a fixed central reticle. Pressing F marks "I want to focus on what is under the reticle": the F key is an experimental proxy for a voluntary focus intention. It is a deliberate key press, **not** thought detection.
 
-- **Reticle:** a crosshair with a central gap plus L-shaped corner marks on a square region of interest (ROI) centred on the frame centre; the ROI side is 20 % of the shorter frame side (fixed, no option). Coordinates refer to the delivered, unmirrored frame, origin top-left. Phase 2 knows nothing about what lies in the ROI; object identity is planned for Phase 3.
+- **Reticle:** a crosshair with a central gap plus L-shaped corner marks on a square region of interest (ROI) centred on the frame centre; the ROI side is 20 % of the shorter frame side (fixed, no option). Coordinates refer to the delivered, unmirrored frame, origin top-left. Phase 2 knows nothing about what lies in the ROI; object identity comes with the optional Phase 3 detector (see [Phase 3](#phase-3-visual-object-detection-in-progress)).
 - **F key and feedback:** an accepted F turns the reticle amber with thicker corner marks for 0.4 s (one steady change, no flashing) and increments the `Selections: N` counter.
 - **Refractory rule:** an F event less than the refractory period after the previous F event of any kind (accepted or rejected) is rejected. The default of 500 ms is an engineering default for exploratory runs (`--refractory-ms`, 0 to 5000; 0 accepts every event); it must be frozen in a protocol before any confirmatory run of hypothesis H-T4. Every raw F event is logged, so data can be re-scored offline.
 - **Session log:** on by default, one local JSON Lines file per session under `data/sessions/` with per-frame timings, every F event and its decision, and allowlisted metadata (see [Session files and privacy](#session-files-and-privacy)). `--no-log` writes nothing.
@@ -188,7 +192,7 @@ Verification status (Phase 2):
 
 **Completion check (2026-11-23).** The user re-ran the camera test from Terminal.app and confirmed live video, the FPS indicator and Q/ESC exit (regression check after the refactor). The user then ran target selection twice: session 1 (about 10 s, no F presses) ended without any F press, so the F feedback could not be observed in that logged run; session 2 (about 34 s, full routine) followed the routine of clicking the video window, waiting about 10 s without presses, 5 slow taps of F at least 1 s apart, holding F for about 2 s, waiting about 2 s and pressing Q. The printed file name was not reported. The agent ran the summary tool on both files (the raw files were not read) and checked: status complete with no issues, reason `quit_key` and exit code 0 in both sessions; accepted selections equal to the user's counter (6 = 6, session 2); rejected = raw - accepted (29 = 35 - 6). The first F came 18.4 s after the first poll, not about 10 s: the user waited longer than asked, a deviation from the routine, not an error. The user confirmed Phase 2 on 2026-11-23.
 
-**First live self-test (2026-11-23).** Single-session exploratory developer self-test (session kind `developer_self_test`, analysis role `exploratory`, no protocol), one person, one machine, not participant data. These are descriptive values printed by the summary tool; they are not a test of any hypothesis (H-T2, H-T3, H-T4 or any other), and no thresholds exist. Both sessions recorded research plan version 0.1.2 (correct when they ran; future sessions will record 0.1.3), Python 3.12.15, OpenCV 5.1.0, NumPy 2.5.5, a 500 ms refractory period, 0.4 s feedback, lighting `typical` and a delivered resolution of 1920x1080.
+**First live self-test (2026-11-23).** Single-session exploratory developer self-test (session kind `developer_self_test`, analysis role `exploratory`, no protocol), one person, one machine, not participant data. These are descriptive values printed by the summary tool; they are not a test of any hypothesis (H-T2, H-T3, H-T4 or any other), and no thresholds exist. Both sessions recorded research plan version 0.1.2 (correct when they ran; sessions now record the current plan version, 0.2.0), Python 3.12.15, OpenCV 5.1.0, NumPy 2.5.5, a 500 ms refractory period, 0.4 s feedback, lighting `typical` and a delivered resolution of 1920x1080.
 
 | Measure (session 2, about 34 s, full routine) | Value |
 | --- | --- |
@@ -209,6 +213,36 @@ Session 1 (about 10 s, no F presses): complete, no issues, `quit_key`, exit code
 
 How to read these values: the 29.82 and 29.93 frames/s are mean display-loop rates computed by the summary tool from frame timestamps, not the FPS shown on screen (which was not reported). The poll window bounds when, within the preceding interval, a key reached the window queue; it is neither a display time nor the physical press time. The 6 accepted events are consistent with the 5 taps plus 1 for the hold, and the 29 rejected events with macOS key auto-repeat during the hold, but neither is verified: the summary gives only aggregates, so which event came from which action is not known. The code that ran in both sessions is commit `746ed13` (checked by file modification times, not by a hash); the commit stored in the session files, `7611b90` with tracked changes and untracked files present, does not fully identify it, because the Phase 2 code was not yet committed when it ran.
 
+### Phase 3: Visual object detection (in progress)
+
+Phase 3 started on 2026-11-23 with the owner's authorization; the owner approved its design and the model download the same day. Nothing of Phase 3 has run with the camera yet.
+
+**What exists** (IMPLEMENTED at verification level 2; level 3a only on synthetic input without a camera, see the table below):
+
+- **Optional detector in target selection.** `src/target_selection.py` turns the detector on with `--model models/object_detection_yolox_2022nov.onnx`. Without `--model` the application behaves, draws and logs exactly as in Phase 2.
+- **Model.** YOLOX-S from the OpenCV Zoo (`object_detection_yolox_2022nov.onnx`: 80 COCO object classes, 640x640 input, Apache-2.0), run on the CPU by OpenCV's DNN module, which is part of the already installed `opencv-python`. No new package was added. The model file is **not part of the repository**: it lives in `models/`, which is git-ignored, and it is never committed.
+- **Verified loading.** At every start, before the camera opens, the file must be a registered name directly inside `models/` (no symbolic links), git must confirm that it is ignored, and its size and SHA-256 must match the registered values; the model is then parsed from exactly the bytes that were checked. There is no option to skip these checks. If any check or the loading fails, the program exits with code `6` before anything is created (no camera opened, no session file).
+- **Background inference.** The detector runs on one background thread. A new frame is handed to it only when it is idle and its previous result has been picked up, so the video loop does not wait for an inference to finish (it still shares the CPU; how much this slows the loop has not been measured).
+- **What you see.** A white label under the reticle: `Object: <label>` (the smallest detected box with a score of at least 0.5 that contains the reticle centre), `Object: none` (nothing there), `Object: --` (no result yet) or `Object: -- (stale)` (the result is older than 1.0 s, or was computed for another frame size). No score and no box are drawn. `--hide-target-label` runs and logs the detector without drawing the label. The class `person` is never shown, logged or counted, so `Object: none` is expected when only you are under the reticle.
+- **What is logged** (logging on): see [Session files and privacy](#session-files-and-privacy). The summary tool adds descriptive detector lines.
+- **Probe.** `src/detector_probe.py` checks and loads the model and times inferences on synthetic input (zeros and a fixed numeric pattern) without a camera or window; it writes nothing.
+- **Provisional settings.** The score and overlap thresholds (0.5 and 0.5) follow the OpenCV Zoo demo; the other settings, including the 1.0 s limit on result age, have no source. All of them are engineering defaults for exploratory runs until a protocol freezes them.
+
+**Covered by hardware-free automated tests** (verification level 2; no test needs the model file, a camera, a window or the network): box geometry and the boundary cases of the object-under-reticle rule (`tests/test_detection_geometry.py`, `tests/test_detection_target.py`); suppression of overlapping boxes (`tests/test_detection_nms.py`); decoding of synthetic model outputs, including that a `person` detection is dropped (`tests/test_detection_decode.py`); the model-file checks on synthetic bytes in temporary folders (`tests/test_model_file.py`); the worker hand-off with real threads (`tests/test_detection_worker.py`); the registry (`tests/test_detection_registry.py`); the probe with a fake detector (`tests/test_detector_probe.py`); the application with a fake detector (the logged object equals the drawn label on the same frame, every label status, exit code `6`, no worker thread on startup failures, the worker joined after Q and Ctrl+C) in `tests/test_target_selection_app.py`; the summary's detector lines and its `person` guard (`tests/test_session_summary.py`); the overlay, pixel-identical to Phase 2 with the detector off, and the label placement (`tests/test_ui.py`); and static checks of the layering, of the single model-parsing call and of the absence of network, deserialiser and model-dump code (`tests/test_detection_layering.py`).
+
+**Not verified**: inference on real camera frames, the real inference time inside the application, the labels on held-up objects, the effect of the detector on the display-loop rate, the result ages in live use, and memory use inside the application (only the probe process's peak on synthetic input was measured; see the table below).
+
+Verification status (Phase 3):
+
+| Level | Status |
+| --- | --- |
+| 1. Code written | Done (2026-11-23) |
+| 2. Automated tests passed | Done (2026-11-23; standard-library `unittest`, hardware-free, also with `-W error -X dev`) |
+| 3. Device/hardware verified | Partly (level 3a only: a feasibility check before the code was written, and the probe of the implemented code after it). On 2026-11-23 the model file was downloaded with the owner's approval and its size (35,858,002 bytes) and SHA-256 matched the published values exactly. In the agent's shell, without a camera, OpenCV parsed the verified bytes and a synthetic 640x640 input gave the expected output shape; the forward pass alone (20 synthetic random inputs after one warm-up, no pre- or post-processing) took min 54.8 ms, median 55.8 ms, max 72.4 ms. These values are not from camera frames, not from inside the application and not a frame rate. After the code was written, the lead agent ran the probe of the implemented code with the real model (`.venv/bin/python -m src.detector_probe --model models/object_detection_yolox_2022nov.onnx --iterations 20`, exit 0) in the agent's shell, with no camera, no window and no display loop, on synthetic 1920x1080 input (zeros and a fixed numeric pattern), on battery with other processes active: `detect()` on the background worker, including pre- and post-processing, median 66.4 ms (zeros) and 69.3 ms (pattern), n = 20 each; main-thread tick-interval medians 6.26 ms with no worker and 6.28 ms with the worker inferring continuously; peak resident set size of the probe process 420,610,048 bytes (all values and conditions in `RESEARCH_PLAN.md`). These values are not from camera frames, not from the application's display loop and not H-T3; they test no hypothesis. The application with `--model` has not been run with the real model. Level 3b, the application with the camera and `--model` run by the owner in Terminal.app, is pending. |
+| 4. Observed and confirmed by the user | Pending |
+
+**What Phase 3 does not do.** It does not measure the detector's accuracy on its own, because that would need stored, labelled images, which the project does not keep; hypothesis H-T1 will instead be measured as presented-object selection accuracy in live cued trials that store no frames, in Phase 3 or Phase 5 (the owner decides). It has no cues and tests no hypothesis. The Phase 3 protocol (`experiments/IDEA-000/phase3_detector_protocol.md`) is a draft whose thresholds are all still to be fixed by the owner.
+
 ## Architecture
 
 ```text
@@ -218,11 +252,24 @@ FocusBCI/
 ├── README.md
 ├── RESEARCH_PLAN.md        # research plan for IDEA-000
 ├── IDEAS_BACKLOG.md        # idea catalogue and lifecycle
+├── THIRD_PARTY_NOTICES.md  # attribution and Apache-2.0 text for adapted OpenCV Zoo code
 ├── requirements.txt        # pinned runtime dependencies
 ├── src/
 │   ├── __init__.py
 │   ├── camera_test.py      # Phase 1 application: live window / headless probe
-│   ├── target_selection.py # Phase 2 application: reticle, F key, session log
+│   ├── target_selection.py # Phase 2 application: reticle, F key, session log; Phase 3: optional detector (--model)
+│   ├── detector_probe.py   # Phase 3 probe: model check and synthetic-input timing, no camera
+│   ├── detection/          # Phase 3 object detection (cv2 only in opencv_dnn.py)
+│   │   ├── __init__.py
+│   │   ├── result.py       # Detection, DetectionResult, Detector protocol, errors
+│   │   ├── geometry.py     # half-open pixel boxes
+│   │   ├── nms.py          # suppression of overlapping boxes (pure Python)
+│   │   ├── target.py       # object-under-reticle rule and label texts
+│   │   ├── model_file.py   # verified model loading (location, git-ignore, size, SHA-256)
+│   │   ├── registry.py     # the one registered model and its settings
+│   │   ├── yolox_decode.py # decoding of the model output (NumPy)
+│   │   ├── opencv_dnn.py   # OpenCV DNN runtime
+│   │   └── worker.py       # background inference thread
 │   ├── ui/                 # shared by both applications
 │   │   ├── __init__.py
 │   │   ├── cli.py          # shared exit codes, argument types, error messages
@@ -235,6 +282,7 @@ FocusBCI/
 │   ├── session/            # standard library only
 │   │   ├── __init__.py
 │   │   ├── schema.py       # session file format and definitions
+│   │   ├── detection_schema.py # shared detector constants (class names, statuses, rule)
 │   │   ├── event_log.py    # session file writer and preflight
 │   │   ├── metadata.py     # allowlisted software, platform and git metadata
 │   │   └── summary.py      # validator and descriptive summary tool
@@ -244,10 +292,14 @@ FocusBCI/
 │       └── fps.py          # FpsMeter
 ├── data/
 │   └── sessions/           # local session files, git-ignored (only .gitkeep is tracked)
-├── experiments/            # future independent prototypes and protocols
+├── models/                 # local model file, git-ignored, never committed (not in the repository)
+├── experiments/            # independent prototypes and protocols
+│   └── IDEA-000/
+│       ├── phase3_detector_protocol.md  # draft protocol for H-T1 and H-T3
+│       └── deviations.md                # deviation log
 └── tests/
     ├── __init__.py
-    ├── fakes.py            # fake clock, GUI, camera, git runner and file writer
+    ├── fakes.py            # fake clock, GUI, camera, git runner, file writer, detector and detection runner
     ├── test_camera.py
     ├── test_fps.py
     ├── test_camera_test_app.py
@@ -256,7 +308,11 @@ FocusBCI/
     ├── test_event_log.py
     ├── test_session_metadata.py
     ├── test_session_summary.py
-    └── test_target_selection_app.py
+    ├── test_target_selection_app.py
+    ├── test_detection_geometry.py, test_detection_target.py, test_detection_nms.py
+    ├── test_detection_decode.py, test_detection_worker.py, test_detection_registry.py
+    ├── test_detection_layering.py, test_model_file.py
+    └── test_detector_probe.py
 ```
 
 ### Modules
@@ -268,9 +324,12 @@ FocusBCI/
 - **`src/selection/`**: `reticle.py` (`Reticle`, `ROI_FRACTION`) computes the reticle and ROI geometry; `focus_key.py` (`FOCUS_KEYS`, `FocusKeyFilter`, `REFRACTORY_RULE`) recognises F and f and applies the refractory rule. Standard library only.
 - **`src/session/`**: `schema.py` defines the session file format `focusbci.session.v1`, its required fields and the stored definitions; `event_log.py` holds the session file writer (`SessionLog`), the writer used with `--no-log` (`NullSessionLog`) and the preflight (`prepare_sessions_dir`); `metadata.py` collects the allowlisted software, platform and git metadata; `summary.py` is the validator and summary tool. Standard library only.
 - **`src/camera_test.py`**: the Phase 1 application. It handles command-line options, the live window, the headless probe, keyboard and window-close handling, error messages and exit codes. It imports its window, overlay and command-line helpers from `src/ui/` and re-exports the same objects; its behaviour, options and exit codes are unchanged.
-- **`src/target_selection.py`**: the Phase 2 application: command-line options, the display loop with the reticle, F-key handling and feedback, the session log and exit codes (including `5`, session log error).
+- **`src/target_selection.py`**: the Phase 2 application: command-line options, the display loop with the reticle, F-key handling and feedback, the session log and exit codes (including `5`, session log error). Since Phase 3 it also connects the optional detector to the reticle (`--model`, `--hide-target-label`, exit code `6`).
+- **`src/detection/`** (Phase 3): `model_file.py` verifies a model file before it is used; `registry.py` holds the one registered model with its size, SHA-256, source, licence and settings; `opencv_dnn.py` parses the verified bytes with OpenCV's DNN module and runs inference (the only module of `src/detection` that imports OpenCV); `yolox_decode.py` decodes the model output with NumPy; `nms.py`, `geometry.py` and `target.py` suppress overlapping boxes, handle pixel boxes and apply the object-under-reticle rule; `worker.py` runs inference on one background thread; `result.py` holds the result types and errors. Importing the package loads neither OpenCV nor NumPy.
+- **`src/session/detection_schema.py`** (Phase 3): the single definition of the detector constants shared by the detector, the session schema and the summary tool (COCO class names, label statuses, rule and processing ids, excluded classes). Standard library only.
+- **`src/detector_probe.py`** (Phase 3): checks and loads the registered model and times inferences on synthetic input on a background thread; no camera, no window, nothing written.
 
-Layering: the applications depend on `src/ui`, `src/selection`, `src/session` and `src/vision`. `src/ui` depends on OpenCV, NumPy, `src/selection` and `src/vision` (camera errors), never on `src/session` or an application. `src/selection` and `src/session` use the standard library only, and `src/vision` has no window code. No module is named `logging` or `select`, which would shadow the standard library.
+Layering: the applications depend on `src/ui`, `src/selection`, `src/session`, `src/vision` and, since Phase 3, `src/detection`. `src/ui` depends on OpenCV, NumPy, `src/selection` and `src/vision` (camera errors), never on `src/session`, `src/detection` or an application. `src/selection` and `src/session` use the standard library only, and `src/vision` has no window code. `src/detection` uses the standard library, NumPy and (in `opencv_dnn.py` only) OpenCV, and from `src/session` only `detection_schema.py`; `src/session`, `src/ui`, `src/selection` and `src/vision` never import it. Only the applications connect the detector to the reticle. A test checks these rules. No module is named `logging` or `select`, which would shadow the standard library.
 
 Phase 1 data flow:
 
@@ -291,11 +350,22 @@ Camera.read()                              src/vision/camera.py      (BGR frame)
    -> SessionLog                           src/session/event_log.py  (focus_key, selection_commit, frame records)
 ```
 
+Phase 3 data flow with `--model` (per loop iteration; the worker thread runs inference in parallel):
+
+```text
+Camera.read()                              src/vision/camera.py      (BGR frame)
+   -> take a new result, if any            src/detection/worker.py   (detection record logged)
+   -> submit a frame copy, if idle         src/detection/worker.py   (worker: opencv_dnn.py, yolox_decode.py)
+   -> choose_target() once                 src/detection/target.py   (object under the reticle centre)
+   -> draw_reticle() / draw_hud() / label  src/ui/overlay.py         (Object: <label>)
+   -> imshow / waitKeyEx                   src/target_selection.py   (an accepted F logs that same choice)
+```
+
 ### How future modules plug in
 
-The structure is kept deliberately minimal. Only the separations Phases 1 and 2 need exist today. Modules the project may need later include object detection, focus mode, eye tracking, visual assistance, machine learning, EEG processing, cognitive experiments, memory research, BCI integration and areas not yet imagined. None of them exists, and none is created before its phase or idea has been approved. The intended rules are:
+The structure is kept deliberately minimal. Only the separations Phases 1 to 3 need exist today; object detection was added in Phase 3 as its own subpackage, `src/detection/`. Modules the project may need later include focus mode, eye tracking, visual assistance, machine learning, EEG processing, cognitive experiments, memory research, BCI integration and areas not yet imagined. None of them exists, and none is created before its phase or idea has been approved. The intended rules are:
 
-- **New subpackages only when a phase needs them.** A future phase adds its own subpackage under `src/` (for example for object detection) at the point where that phase is authorised and actually requires it, as Phase 2 did with `src/selection/` and `src/session/`. There are no empty placeholder packages and no plugin framework.
+- **New subpackages only when a phase needs them.** A phase adds its own subpackage under `src/` at the point where that phase is authorised and actually requires it, as Phase 2 did with `src/selection/` and `src/session/` and Phase 3 with `src/detection/`. There are no empty placeholder packages and no plugin framework.
 - **Frames are the shared boundary.** Consumers get frames through `Camera.read()`, and each application loop depends only on a minimal `read() -> frame` interface (the `FrameSource` protocol in `src/camera_test.py`, `SelectionFrameSource` in `src/target_selection.py`). The intent is that later modules process frames without changing capture code.
 - **Prototypes start in `experiments/`.** New ideas are first built as independent prototypes under `experiments/` (lifecycle step 6), separate from `src/`. They move into `src/` only if step 8 justifies integration.
 - **Hardware stays injectable.** New hardware-dependent code should follow the camera's pattern (injectable device factory and clock), so that it can be tested automatically without the device.
@@ -309,8 +379,9 @@ The structure is kept deliberately minimal. Only the separations Phases 1 and 2 
 - **Python packages** (pinned in `requirements.txt`):
   - `opencv-python==5.1.0.95`: camera capture (AVFoundation) and the GUI window (Cocoa). The full package is needed, not `opencv-python-headless`, because the live window uses `cv2.imshow`.
   - `numpy==2.5.5`: installed as a dependency of OpenCV and pinned for reproducibility.
-- **Git** (target selection with logging on, inside a git work tree): run locally and read-only to confirm that session files are git-ignored and to record the commit hash. If git cannot confirm this, the program exits with code `5` before opening the camera (`--no-log` runs without git).
-- **No other dependencies.** The tests use the standard-library `unittest`; pytest is not required.
+- **Git** (target selection with logging on, inside a git work tree): run locally and read-only to confirm that session files are git-ignored and to record the commit hash. If git cannot confirm this, the program exits with code `5` before opening the camera (`--no-log` runs without git, unless `--model` is given: git must then confirm that the model file is ignored, or the program exits with code `6`).
+- **Model file (Phase 3, only for `--model` and the probe).** `models/object_detection_yolox_2022nov.onnx` (YOLOX-S from the OpenCV Zoo, Apache-2.0, 35,858,002 bytes, SHA-256 `c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063`; the pinned source URL is in `src/detection/registry.py`). It is not included in the repository and is never committed; on the development Mac it was downloaded with the owner's approval and verified. It is downloaded again only with the owner's approval. The program checks its size and SHA-256 at every start.
+- **No other dependencies.** The detector uses OpenCV's DNN module from the `opencv-python` package above and NumPy; no other package is needed. The tests use the standard-library `unittest`; pytest is not required, and the tests do not need the model file.
 
 ## Installation
 
@@ -396,7 +467,7 @@ Exit codes of the camera test (it never returns `5`):
 
 The exit paths of the program are covered by automated tests with a fake camera and a fake window. On the real device only quitting with Q or ESC has been observed (by the user, on 2026-11-22 before the Phase 2 refactor and on 2026-11-23 after it); the exit codes themselves were not reported.
 
-**Target selection (Phase 2; done, confirmed by the user on 2026-11-23).** Either `.venv/bin/python -m src.target_selection` or `.venv/bin/python src/target_selection.py` works. Examples:
+**Target selection (Phase 2; done, confirmed by the user on 2026-11-23; optional Phase 3 detector in progress).** Either `.venv/bin/python -m src.target_selection` or `.venv/bin/python src/target_selection.py` works. Examples:
 
 ```bash
 .venv/bin/python -m src.target_selection --lighting typical
@@ -410,6 +481,16 @@ The exit paths of the program are covered by automated tests with a fake camera 
 .venv/bin/python -m src.target_selection --refractory-ms 300
 ```
 
+With the optional Phase 3 detector (needs the model file in `models/`; not yet run with the camera):
+
+```bash
+.venv/bin/python -m src.target_selection --lighting typical --model models/object_detection_yolox_2022nov.onnx
+```
+
+```bash
+.venv/bin/python -m src.target_selection --model models/object_detection_yolox_2022nov.onnx --hide-target-label   # detector runs and logs, no label drawn
+```
+
 Options (there are no participant, notes or log-folder options):
 
 | Option | Default | Meaning |
@@ -418,13 +499,15 @@ Options (there are no participant, notes or log-folder options):
 | `--width W` / `--height H` | none | Requested frame size (positive integers, given together); the device may ignore it. |
 | `--refractory-ms MS` | `500` | Reject an F event closer than MS milliseconds to the previous F event, accepted or rejected (0 to 5000; 0 accepts every event). |
 | `--lighting LEVEL` | `unspecified` | Room lighting recorded in the session file: `dim`, `typical`, `bright` or `unspecified` (the research plan lists lighting as a Phase 2 variable to record; no free text). |
-| `--no-log` | off | Write nothing: no folder, no git call, no file. |
+| `--no-log` | off | Write nothing: no folder, no file; no git call unless `--model` is given (git then only confirms that the model file is ignored). |
+| `--model PATH` | off | Phase 3: turn on the local object detector with a registered model file directly inside `models/` (for example `models/object_detection_yolox_2022nov.onnx`). Its location, git-ignore rule, size and SHA-256 are checked at every start, before the camera opens. |
+| `--hide-target-label` | off | With `--model` only: run and log the detector but do not draw the object label. The session file does not record whether this option was used (a hidden-label run and a visible-label run write the same fields), so note it for each run; recording it would need the owner's approval of an additive session field before any exploratory run. |
 
 At start the program says whether logging is on and what is and is not written, reminds you to click the video window, and prints the camera index, backend and delivered resolution and, when logging, the session file's repository-relative path. At exit it prints the number of accepted selections out of all F events, the last smoothed display-loop rate (display only, never logged) and, when logging, the session file path, the summary command and the `rm` command that deletes the file.
 
-What to observe in a live run: live video with the reticle at the centre; the title `FOCUSBCI — TARGET SELECTION` top-left and the FPS label top-right; `F: select   Q / ESC: quit` bottom-left and `Selections: N | Log: on` (or `off`) bottom-right, moved above the controls on narrow frames; on each accepted F the reticle turns amber for 0.4 s and the counter increases; Q or ESC ends the session. In the self-test of 2026-11-23 the user confirmed that the app works and read the final counter (6) in the bottom-right label; the amber highlight, the counter increments produced by a held F, the visibility of every other label and the on-screen FPS value were not separately reported.
+With `--model`, the program first prints what the detector does and what it logs, checks and loads the model ("Detector ready: ... verified ..., parsed and warmed up in ... s") and only then opens the camera; at exit it also prints how many completed inferences were picked up. What to observe in a live run: live video with the reticle at the centre; the title `FOCUSBCI — TARGET SELECTION` top-left and the FPS label top-right; `F: select   Q / ESC: quit` bottom-left and `Selections: N | Log: on` (or `off`) bottom-right, moved above the controls on narrow frames; on each accepted F the reticle turns amber for 0.4 s and the counter increases; Q or ESC ends the session. In the self-test of 2026-11-23 the user confirmed that the app works and read the final counter (6) in the bottom-right label; the amber highlight, the counter increments produced by a held F, the visibility of every other label and the on-screen FPS value were not separately reported.
 
-Exit codes of target selection (the first failure decides the code; a later log failure only prints a secondary message):
+Exit codes of target selection (the first failure decides the code, also when Ctrl+C is pressed while the detection worker is being stopped; a later log failure only prints a secondary message):
 
 | Code | Meaning |
 | --- | --- |
@@ -434,9 +517,10 @@ Exit codes of target selection (the first failure decides the code; a later log 
 | `3` | Window/GUI error. |
 | `4` | Camera error. |
 | `5` | Session log error: the preflight refused, or the session file could not be created, written, synced or closed. |
+| `6` | Detector error (only with `--model`): the model file failed a check (location, git-ignore rule, size or SHA-256) or could not be loaded, in which case nothing was created; or inference failed during the session (also when the failure is stored just before the session ends with Q or a closed window, or while the worker is being stopped after Q or a closed window), in which case the session file is closed cleanly with reason `detector_error`. |
 | `130` | Interrupted with Ctrl+C. |
 
-These exit paths are covered by automated tests with fakes. On the real machine, exit code `4` was seen in a run from Claude Code, where the camera cannot be opened, and both logged live sessions of 2026-11-23 recorded end reason `quit_key` and exit code `0`; no other exit path has been reported on the device.
+These exit paths are covered by automated tests with fakes. Exit code `6` has not been seen on the device. On the real machine, exit code `4` was seen in a run from Claude Code, where the camera cannot be opened, and both logged live sessions of 2026-11-23 recorded end reason `quit_key` and exit code `0`; no other exit path has been reported on the device.
 
 **Session summary.** This validates one session file and prints a summary of it:
 
@@ -444,14 +528,24 @@ These exit paths are covered by automated tests with fakes. On the real machine,
 .venv/bin/python -m src.session.summary data/sessions/<file>.jsonl
 ```
 
-It checks the schema, record order and time order, field types, finite numbers, event times, selection records and their commits, frame-index continuity, counts against records, a wall-clock versus monotonic-clock mismatch above 2 s, a truncated last line and a missing `session_end`. It prints a `DESCRIPTIVE ONLY` header, the status (complete, incomplete or invalid), any issues, the counts, the exposure time (last poll minus first poll), the time of the first F after the first poll, a mean display-loop rate from the frame timestamps, and n / min / median / max of the loop interval, the time blocked in `camera.read`, `imshow` plus the first `waitKeyEx`, the system latency, the poll window of rank-0 F events and the gap of rejected F events. It prints no percentiles, thresholds, hypothesis tests, wall-clock fields or folders. Exit codes: `0` parsed (complete or incomplete), `2` invalid arguments, `5` invalid or unreadable file.
+It checks the schema, record order and time order, field types, finite numbers, event times, selection records and their commits, frame-index continuity, counts against records, a wall-clock versus monotonic-clock mismatch above 2 s, a truncated last line and a missing `session_end`. It prints a `DESCRIPTIVE ONLY` header, the status (complete, incomplete or invalid), any issues, the counts, the exposure time (last poll minus first poll), the time of the first F after the first poll, a mean display-loop rate from the frame timestamps, and n / min / median / max of the loop interval, the time blocked in `camera.read`, `imshow` plus the first `waitKeyEx`, the system latency, the poll window of rank-0 F events and the gap of rejected F events. For a file written with the detector on, it also prints the model and rule (only if they are known values), the detector settings recorded in the file (score threshold, candidate floor, maximum result age, and whether the excluded classes are as registered), the number of detection records, n / min / median / max of the inference duration, of both result ages and of the frame lag at accepted selections, the label-status counts and the object-label counts (a label is printed only if it is a COCO class name that is not excluded, so `person` is never printed; labels of other overlapping detections are never printed). It computes no percentiles, applies no thresholds, runs no hypothesis tests and prints no wall-clock fields or folders. Exit codes: `0` parsed (complete or incomplete), `2` invalid arguments, `5` invalid or unreadable file.
+
+**Detector probe (Phase 3).** This checks and loads the model and times inferences on synthetic input (zeros and a fixed numeric pattern) on a background thread, then measures the main thread's tick intervals with the worker off and on; it also prints one parse-and-warm-up time, detection totals and the process's peak resident set size. It opens no camera and no window, writes nothing and needs no camera permission. Its numbers describe synthetic input in that process: they are not camera frames, not the application's display loop and not a test of H-T3. The lead agent's measured run with the real model (2026-11-23, agent's shell, no camera, exit 0) is in the Phase 3 verification table above.
+
+```bash
+.venv/bin/python -m src.detector_probe --model models/object_detection_yolox_2022nov.onnx --iterations 20
+```
+
+Options: `--iterations N` (default 20), `--width W` and `--height H` of the synthetic frames (default 1920x1080), `--ticks N` (default 200). Exit codes: `0` ok, `1` unexpected error (Python traceback), `2` invalid arguments, `6` detector error, `130` Ctrl+C.
 
 ### Session files and privacy
 
 - **What is written.** Unless `--no-log` is given, each run writes one file, `data/sessions/session_<YYYYMMDDTHHMMSSZ>_<6 hex>.jsonl` (UTC start time to the second in the name). It is created exclusively (never overwritten) with mode 0600; `data/sessions/` is created with mode 0700 only if it is missing, and an existing folder keeps its permissions. The format `focusbci.session.v1` is ASCII JSON Lines with the record types `session_start`, `frame`, `focus_key`, `selection_commit`, `reticle` (only when the frame size changes) and `session_end`. All times are seconds since the monotonic clock reading at file creation; the UTC wall clock is stored only at start and end, to the second. `session_start` holds allowlisted metadata only, for example a random session id, the session kind (developer self-test) and analysis role (exploratory), the configuration (including the refractory period and lighting), the stored definitions, the git commit hash and two booleans (tracked changes, untracked files), the Python, OpenCV and NumPy versions, the OS name, macOS version and machine type, the camera backend and delivered resolution, and the reticle geometry.
 - **What is never written.** Images, pixel values, video, device names, hostname, username, absolute paths, environment variables, exception text (it goes to stderr only), key codes other than F/f, participant data and free text.
+- **With the detector on (`--model`, Phase 3).** The same file additionally records `phase` 3; in `session_start`, the model's name, file name (without any folder), size, SHA-256, source URL and licence, the runtime and threshold settings, the rule, the excluded classes and the time taken to parse the model and run one warm-up pass (`warmup_duration_s`); one `detection` record per completed inference picked up by the display loop (an inference still running, or completed but not yet picked up, when the session ends is not logged), with frame indices, times and the number of detections only; at each accepted F, the label status, the object under the reticle centre (class, label, score and box) or none, the age of the result used, and the detections that overlapped the reticle box (for re-scoring offline); and the number of results at the end. Never written: frames, crops, pixels of the reticle box, model tensors or raw model outputs, the model's folder, and any detection of `person`, not even a count. Frames are processed in memory only. Without `--model` the file is exactly as in Phase 2.
 - **Preflight.** Before the camera opens, the program exits with code `5` (it does not continue without logging) if `data/` or `data/sessions/` is a symbolic link or not a folder, resolves outside the repository or is not writable, or, inside a git work tree, if git cannot confirm that session files are git-ignored (an unknown answer also refuses). Git runs locally and read-only.
-- **Retention and deletion.** Self-test session files stay local until the owner decides after the Phase 2 report; for the two files recorded on 2026-11-23 that decision is still pending. Delete one with `rm data/sessions/<file>` (the exact command is printed at exit). Note that `git clean -x` or `git clean -X` would also delete session files.
+- **Retention and deletion.** Self-test session files stay local until the owner decides after the Phase 2 report; for the two files recorded on 2026-11-23 the owner decided, on the same day, to keep them locally (no retention period is set). Delete one with `rm data/sessions/<file>` (the exact command is printed at exit). Note that `git clean -x` or `git clean -X` would also delete session files.
+- **Model file.** `models/` is git-ignored; the model file stays local, is never committed and is downloaded again only with the owner's approval.
 - **AI agents.** AI agents may run the summary tool on real session files and read only its aggregate output; they never read, `cat` or `grep` the raw files in `data/sessions/`, and files of future participants are never read by agents, because whatever an agent reads is sent to the model provider's servers.
 - **Cloud sync.** According to the owner, the development copy of the repository is not synced to iCloud or another cloud service (not checked by the agent).
 
@@ -476,7 +570,7 @@ If the camera cannot be opened on macOS, the program prints the likely host app 
 
 | Input | Effect |
 | --- | --- |
-| `F` or `f` (target selection only) | Select the target under the reticle: an experimental proxy for a voluntary focus intention, not thought detection. Accepted unless it follows the previous F event by less than the refractory period. |
+| `F` or `f` (target selection only) | Select the target under the reticle: an experimental proxy for a voluntary focus intention, not thought detection. Accepted unless it follows the previous F event by less than the refractory period. With `--model`, an accepted F also logs the object shown under the reticle centre at that moment. |
 | `Q` or `q` | Quit (the video window must have keyboard focus). |
 | `ESC` | Quit (the video window must have keyboard focus). |
 | Closing the video window | Quit. |
@@ -505,20 +599,23 @@ All keys are read by the OpenCV window, not by the terminal. Click the video win
 - **Latency is software latency only.** `system_latency_s` excludes OS input handling, queueing, display and capture latency. The frame the user actually perceived and the capture-to-display latency are not measured; a key's `frame_index` is the last frame passed to `imshow` before the `waitKeyEx` call that returned the key, and no display offset is assumed.
 - **Other measurement limits.** `failed_read_attempts` counts unsuccessful read calls, not dropped frames. `time.monotonic` is believed, but not verified, not to advance during system sleep; the summary tool flags a wall-clock mismatch above 2 s. Loop intervals include logging overhead and are not comparable with the Phase 1 viewer.
 - **Durability.** A committed selection survives an app crash, not a power loss. SIGTERM, SIGHUP, SIGKILL or a power loss leave a file without `session_end`, which the summary tool reports as incomplete.
-- **What Phase 2 cannot answer.** The Phase 2 check consisted of two single-developer, single-hardware exploratory self-test sessions, so bias is possible. Hypothesis H-T4 cannot be tested until a protocol defines no-intent periods; user latency and missed selections need cues (Phase 5); target identity needs a detector (Phase 3). The built-in camera faces the user, so bringing an object under the reticle may be impractical (an open question from the research plan).
-- **Nothing beyond Phases 1 and 2 exists.** There is no object detection, focus assistance, eye tracking, EEG processing or BCI integration. No experiment has been run and no experimental data exists (the two Phase 2 session files of 2026-11-23 are exploratory developer self-tests, not participant data and not under a protocol).
-- **Local repository only.** Git runs locally on branch `main` with no remote and no continuous integration; nothing has been published.
+- **Phase 3 is not verified on the device.** The detector is tested only with fakes, synthetic arrays and synthetic model bytes. The model file was checked and run on synthetic input outside the application (no camera: a forward-only check and the probe of the implemented code); its speed inside the application, its effect on the display-loop rate, the age of its labels and the labels it gives for objects held up to the camera are unknown until the owner's runs in Terminal.app. Published accuracy figures for YOLOX-S come from COCO photographs and do not carry over to this setup.
+- **No detector accuracy on its own.** Because no images are stored, the detector's accuracy in isolation is not measured; the planned measure (presented-object selection accuracy in live cued trials) depends on how the object is held and cannot separate detector errors from alignment errors.
+- **Detector limits.** Only the 80 COCO classes; `person` is always excluded; the label shows the smallest detected box that contains the reticle centre, so a small false detection at the centre wins; thresholds are provisional engineering defaults; the detector shares the CPU with the video loop; whether macOS Center Stage moves the camera's field of view in OpenCV capture is not verified.
+- **What Phase 2 cannot answer.** The Phase 2 check consisted of two single-developer, single-hardware exploratory self-test sessions, so bias is possible. Hypothesis H-T4 cannot be tested until a protocol defines no-intent periods; user latency and missed selections need cues (Phase 5); target identity needs the detector (Phase 3, in progress). The built-in camera faces the user, so bringing an object under the reticle may be impractical (an open question from the research plan).
+- **Nothing beyond Phases 1 to 3 exists.** Object detection exists only as the optional Phase 3 detector, not yet run with the camera. There is no focus assistance, eye tracking, EEG processing or BCI integration. No experiment has been run and no experimental data exists (the two Phase 2 session files of 2026-11-23 are exploratory developer self-tests, not participant data and not under a protocol).
+- **Private repository.** Git runs on branch `main`. Since 2026-12-09, at the owner's request, it has one remote, a private GitHub repository, pushed to only when the owner asks; there is no continuous integration and nothing has been published. Model weights and session files are git-ignored and never pushed.
 
 ## Research Roadmap
 
-Each step is gated by validation of the previous one. Work does not move to the next phase automatically. Phase 2 is done (confirmed by the user on 2026-11-23), and **everything after Phase 2 is tentative** and may change, be reordered or be dropped depending on results. Phase 3 has not started and needs the owner's separate authorization.
+Each step is gated by validation of the previous one. Work does not move to the next phase automatically. Phase 2 is done (confirmed by the user on 2026-11-23), Phase 3 is in progress, and **everything after Phase 3 is tentative** and may change, be reordered or be dropped depending on results.
 
 | Phase | Scope | Status |
 | --- | --- | --- |
 | Phase 0: Environment inspection & initialization | Inspect the development environment and initialize the repository and virtual environment. | DONE |
 | Phase 1: Camera system | Live video, measured FPS, Q/ESC exit. | DONE (live video, visible FPS and Q/ESC exit confirmed by the user on 2026-11-22); the camera test was refactored in Phase 2, and the user re-confirmed it live on 2026-11-23. |
 | Phase 2: Target selection | Fixed central reticle (crosshair), the F key as an experimental proxy for a voluntary focus intention, local event logging (session files under `data/sessions/`, never committed). | DONE (confirmed by the user on 2026-11-23): code written, hardware-free automated tests pass, device verified through the session log of an exploratory developer self-test, and confirmed by the user; some details were not separately reported (see [Current Proof of Concept](#current-proof-of-concept)). |
-| Phase 3: Visual object detection (tentative) | A local, Apple-Silicon-compatible detector to identify the object under the reticle. Model choice to be evaluated; weights are never committed. | TENTATIVE, not started; needs the owner's separate authorization and an approved model download |
+| Phase 3: Visual object detection | A local, Apple-Silicon-compatible detector to identify the object under the reticle: YOLOX-S from the OpenCV Zoo on the CPU, optional (`--model`); weights are never committed. | IN PROGRESS (authorized, design and model download approved on 2026-11-23): code written and hardware-free automated tests pass; model file downloaded and verified; level 3a done on synthetic input without a camera; the owner's live runs with the camera (levels 3b and 4) are pending |
 | Phase 4: Focus mode (tentative) | Candidate target-specific assistance (for example highlighting, magnification, contrast enhancement or de-emphasis of distractors around the selected target) plus metrics. Which assistance helps, if any, is an open question. | Not started |
 | Phase 5: Pilot experiment (tentative) | A pilot experiment following `RESEARCH_PLAN.md`, still using the keyboard proxy. Requires informed consent and appropriate ethics review before any participant data is collected. | Not started |
 
@@ -533,8 +630,9 @@ Any of these tracks that involves people (for example EEG recordings) is subject
 
 ## Privacy
 
-- Phase 1 records, saves and transmits nothing. It processes frames in memory, runs locally and uses no network or cloud service. A test checks that the camera test writes no file, and another that no source file references OpenCV's image or video writing APIs; the absence of network calls is a property of the code, not something a test checks.
-- Phase 2 writes one local session file per run unless `--no-log` is given, and never stores images, pixel values or video (see [Session files and privacy](#session-files-and-privacy)). It runs locally, calls git only locally and read-only, and transmits nothing; the absence of network calls is again a property of the code, not something a test checks.
+- Phase 1 records, saves and transmits nothing. It processes frames in memory, runs locally and uses no network or cloud service. A test checks that the camera test writes no file, and another that no source file references OpenCV's image or video writing APIs; the absence of network calls is a property of the code, and since Phase 3 a test also checks that no module under `src/` imports a network module (see below).
+- Phase 2 writes one local session file per run unless `--no-log` is given, and never stores images, pixel values or video (see [Session files and privacy](#session-files-and-privacy)). It runs locally, calls git only locally and read-only, and transmits nothing.
+- Phase 3 (the optional detector) processes frames in memory only, on this Mac's CPU, and stores no image, crop or model output; `person` is never shown or logged. The model file is read from `models/` only after its size and SHA-256 have been checked; the program contains no download code. Since Phase 3, a test fails if any module under `src/` imports a network or deserialiser module (for example `socket`, `http`, `urllib`, `ssl` or `pickle`); git is still run locally as a separate program.
 - Experimental data is private by default. Everything under `data/` is git-ignored except the `.gitkeep` placeholders, and session files under `data/sessions/` are never committed.
 - Data from human participants may be collected only with their informed consent and after appropriate ethics review, and is kept local.
-- `.gitignore` also excludes the virtual environment, caches, editor folders, `.env` and other local or sensitive configuration, keys, temporary files and logs, camera recordings and captures, video files, and downloaded or generated model weights.
+- `.gitignore` also excludes the virtual environment, caches, editor folders, `.env` and other local or sensitive configuration, keys, temporary files and logs, camera recordings and captures, video files, and downloaded or generated model weights (including the root folder `models/`).

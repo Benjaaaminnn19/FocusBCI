@@ -8,7 +8,8 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from src.session import summary
+from src.session import schema, summary
+from src.session.detection_schema import class_list_sha256
 
 
 def _start():
@@ -272,6 +273,221 @@ class SummaryTests(unittest.TestCase):
                 summary.main([])
         self.assertEqual(caught.exception.code, 2)
         self.assertNotIn(str(self.dir), err.getvalue())
+
+
+
+# -- Phase 3 additions (synthetic detector-on files) -----------------------------------------------
+def _detector_block():
+    return {
+        "model_name": "yolox_s_opencv_zoo_2022nov", "model_file": "object_detection_yolox_2022nov.onnx",
+        "model_sha256": "c" * 64, "model_size_bytes": 10, "model_source_url": "https://example.invalid/model",
+        "model_license": "Apache-2.0", "runtime": "opencv_dnn", "engine": "ENGINE_AUTO", "backend": "DNN_BACKEND_DEFAULT",
+        "target": "DNN_TARGET_CPU", "num_threads": 10, "input_size_px": [640, 640],
+        "preprocessing": "yolox_zoo_bgr2rgb_letterbox114_topleft_v1", "postprocessing": "yolox_zoo_single_label_then_exclude_v1",
+        "score_threshold": 0.5, "candidate_floor": 0.25, "pre_nms_top_k": 1000, "nms_iou_threshold": 0.5,
+        "max_detections": 100, "class_count": 80, "class_list_sha256": class_list_sha256(), "excluded_classes": ["person"],
+        "target_rule": "center_px_hit_then_smallest_area_then_confidence", "max_result_age_s": 1.0,
+        "scheduling": "background_submit_when_idle", "warmup_duration_s": 0.1,
+        "definitions": dict(schema.DETECTOR_DEFINITIONS), "privacy": dict(schema.DETECTOR_PRIVACY),
+    }
+
+
+def _detection(seq, t, index, frame_index):
+    return {"seq": seq, "type": "detection", "t_s": t, "inference_index": index, "frame_index": frame_index,
+            "shown_from_frame_index": frame_index + 1, "t_frame_read_end_s": t - 0.05, "t_infer_start_s": t - 0.045,
+            "t_infer_end_s": t - 0.001, "n_detections": 2}
+
+
+CUP = {"class_id": 41, "label": "cup", "score": 0.9, "box_px": [20, 10, 44, 40]}
+
+
+def _targets(status="target", target=CUP, candidates=None, *, result=True):
+    if candidates is None:
+        candidates = [] if target is None else [{**target, "intersection_px": 100, "hits_center": True}]
+    return {"target_status": status, "target": target, "inference_index": 1 if result else None,
+            "result_frame_index": 1 if result else None, "result_age_at_frame_s": 0.04 if result else None,
+            "result_age_at_key_s": 0.05 if result else None, "candidates": candidates}
+
+
+def detector_records():
+    records = valid_records()
+    records[0].update(phase=3, detector=_detector_block())
+    records.insert(2, _detection(2, 0.07, 1, 1))
+    for seq, record in enumerate(records):
+        record["seq"] = seq
+    records[4].update(_targets())  # the selection_commit of the accepted F on frame 2
+    records[-1]["detection_results"] = 1
+    return records
+
+
+class SchemaAdditionTests(unittest.TestCase):
+    def test_optional_fields_never_shadow_required_ones(self):
+        for rtype, optional in schema.OPTIONAL_FIELDS.items():
+            with self.subTest(record=rtype):
+                self.assertIn(rtype, schema.REQUIRED_FIELDS)
+                self.assertFalse(set(optional) & set(schema.REQUIRED_FIELDS[rtype]))
+                self.assertFalse(set(optional) & schema.RESERVED_KEYS)
+
+    def test_new_enum_value_and_compatibility_rule(self):
+        self.assertEqual(schema.END_REASONS[-1], "detector_error")
+        docstring = " ".join(schema.__doc__.split())
+        self.assertIn("and so does adding a value to an enumerated field (END_REASONS, phase)", docstring)
+        self.assertEqual(schema.NO_RESULT_STATUS, "no_result_yet")
+
+
+class DetectorSummaryTests(unittest.TestCase):
+    setUp, write, report, assert_issue = SummaryTests.setUp, SummaryTests.write, SummaryTests.report, SummaryTests.assert_issue
+
+    def describe(self, records):
+        return summary.describe(summary.read_session(self.write(records)), "x.jsonl")
+
+    def test_synthetic_phase3_file_is_complete_without_issues(self):
+        report = self.report(detector_records())
+        self.assertEqual(report.status, "complete")
+        self.assertEqual(report.issues, [])
+
+    def test_old_v1_file_has_no_detector_lines(self):
+        text = self.describe(valid_records())
+        self.assertNotIn("Detector", text)
+        self.assertIn("Not a test of H-T1, H-T2, H-T3 or H-T4", text)
+
+    def test_detector_lines(self):
+        text = self.describe(detector_records())
+        self.assertIn("model yolox_s_opencv_zoo_2022nov  SHA-256 cccccccccccc  "
+                      "rule center_px_hit_then_smallest_area_then_confidence", text)
+        self.assertIn("max result age 1 s, excluded classes as registered yes", text)
+        self.assertNotIn("label shown", text)
+        self.assertIn("Detection results: 1 records (session_end.detection_results 1)", text)
+        self.assertIn("inference duration (t_infer_end_s - t_infer_start_s): n=1  min=0.044", text)
+        self.assertIn("result age at frame, accepted selections: n=1  min=0.04", text)
+        self.assertIn("result age at key, accepted selections: n=1  min=0.05", text)
+        self.assertIn("frame lag at selection (key frame_index - result_frame_index): n=1  min=1  median=1  max=1", text)
+        self.assertIn("Target status at accepted selections: target=1, none_at_center=0, no_result_yet=0, stale_result=0", text)
+        self.assertIn("Target labels at accepted selections: cup=1", text)
+        self.assertNotIn("p95", text)
+        self.assertNotIn("percentile", text.lower())
+
+    def test_nested_type_errors_are_reported(self):
+        cases = {
+            "detector field missing": lambda r: r[0]["detector"].pop("model_sha256"),
+            "detector field type": lambda r: r[0]["detector"].__setitem__("num_threads", "10"),
+            "short input size": lambda r: r[0]["detector"].__setitem__("input_size_px", [640]),
+            "bad hash": lambda r: r[0]["detector"].__setitem__("model_sha256", "C" * 64),
+            "target not an object": lambda r: r[4].__setitem__("target", ["cup"]),
+            "target box": lambda r: r[4]["target"].__setitem__("box_px", [1, 2, 3]),
+            "candidate type": lambda r: r[4]["candidates"].__setitem__(0, "cup"),
+            "candidate field": lambda r: r[4]["candidates"][0].pop("hits_center"),
+            "status": lambda r: r[4].__setitem__("target_status", "maybe"),
+            "status vs target": lambda r: r[4].__setitem__("target_status", "none_at_center"),
+            "partial fields": lambda r: r[4].pop("candidates"),
+            "age outside [0, t_s]": lambda r: r[4].__setitem__("result_age_at_key_s", 99.0),
+            "detection type": lambda r: r[2].__setitem__("n_detections", 2.0),
+        }
+        for name, mutate in cases.items():
+            with self.subTest(case=name):
+                records = copy.deepcopy(detector_records())
+                mutate(records)
+                self.assertEqual(self.report(records).status, "invalid", name)
+
+    def test_status_consistency(self):
+        records = detector_records()
+        records[4].update(_targets("no_result_yet", None, [CUP | {"intersection_px": 1, "hits_center": False}], result=False))
+        self.assert_issue(self.report(records), "error:", "no_result_yet selection with result fields or candidates")
+        records = detector_records()
+        records[4].update(_targets("none_at_center", None, result=False))
+        self.assert_issue(self.report(records), "error:", "lacks its result fields")
+        records = detector_records()
+        records[4].update(_targets("no_result_yet", None, result=False))
+        self.assertEqual(self.report(records).issues, [])
+
+    def test_privacy_block_values_are_fixed(self):
+        for name, value in (("frames_stored", True), ("detections_stored", "all"), ("crops_stored", None)):
+            with self.subTest(field=name):
+                records = detector_records()
+                records[0]["detector"]["privacy"][name] = value
+                self.assert_issue(self.report(records), "error:", "privacy differs")
+
+    def test_person_is_never_printed(self):
+        person = {"class_id": 0, "label": "person", "score": 0.99, "box_px": [0, 0, 64, 48]}
+        for keep_excluded in (True, False):
+            with self.subTest(excluded_classes_field=keep_excluded):
+                records = detector_records()
+                records[4].update(_targets(target=person))
+                records[4]["candidates"].append({**CUP, "intersection_px": 100, "hits_center": True})
+                if not keep_excluded:
+                    del records[0]["detector"]["excluded_classes"]
+                out = io.StringIO()
+                with redirect_stdout(out):
+                    summary.main([str(self.write(records))])
+                text = out.getvalue()
+                self.assertNotIn("person", text.lower())
+                self.assertIn("selection_commit.target.label is an unexpected value", text)
+                self.assertIn("Target labels at accepted selections: unexpected value=1", text)
+
+    def test_a_label_that_contradicts_its_class_id_is_not_printed(self):
+        records = detector_records()
+        records[4].update(_targets(target={**CUP, "class_id": 0}))
+        text = self.describe(records)
+        self.assertIn("Target labels at accepted selections: unexpected value=1", text)
+        self.assertNotIn("cup=", text)
+
+    def test_unknown_labels_are_unexpected_values(self):
+        records = detector_records()
+        unicorn = {"class_id": 41, "label": "unicorn Jane", "score": 0.9, "box_px": [20, 10, 44, 40]}
+        records[4].update(_targets(target=unicorn))
+        records[0]["detector"]["model_name"] = "Jane's model"
+        records[0]["detector"]["target_rule"] = "Jane's rule"
+        text = self.describe(records)
+        self.assertNotIn("Jane", text)
+        self.assertNotIn("unicorn", text)
+        self.assertIn("model unexpected value", text)
+        self.assertIn("rule unexpected value", text)
+        self.assertIn("label is an unexpected value", text)
+
+    def test_candidate_labels_are_never_printed(self):
+        records = detector_records()
+        bottle = {"class_id": 39, "label": "bottle", "score": 0.3, "box_px": [30, 25, 40, 35]}
+        records[4]["candidates"].append({**bottle, "intersection_px": 28, "hits_center": False})
+        text = self.describe(records)
+        self.assertEqual(self.report(records).issues, [])
+        self.assertNotIn("bottle", text)
+
+    def test_inference_index_gaps_repeats_and_count_mismatch_warn(self):
+        records = detector_records()
+        records.insert(3, _detection(3, 0.075, 3, 2))
+        for seq, record in enumerate(records):
+            record["seq"] = seq
+        records[-1]["detection_results"] = 2
+        self.assert_issue(self.report(records), "warning:", "inference_index 3 (gap or repeat; expected 2)")
+        records[3]["inference_index"] = 1
+        self.assert_issue(self.report(records), "warning:", "inference_index 1 (gap or repeat; expected 2)")
+        records = detector_records()
+        records[-1]["detection_results"] = 5
+        self.assert_issue(self.report(records), "warning:", "session_end.detection_results=5 but 1 records are present")
+        records = detector_records()
+        del records[-1]["detection_results"]
+        self.assert_issue(self.report(records), "warning:", "session_end lacks detection_results")
+
+    def test_phase_and_detector_block_must_agree(self):
+        records = detector_records()
+        records[0]["phase"] = 2
+        self.assert_issue(self.report(records), "warning:", "phase and the presence of a detector block disagree")
+        records = valid_records()
+        records[3].update(_targets())
+        self.assert_issue(self.report(records), "warning:", "detector target fields but no detector block")
+
+    def test_detector_error_is_a_known_end_reason(self):
+        records = detector_records()
+        records[-1].update(reason="detector_error", error_class="InferenceError", exit_code=6)
+        report = self.report(records)
+        self.assertEqual(report.issues, [])
+        self.assertIn("End: reason detector_error, exit code 6", self.describe(records))
+
+    def test_detector_on_commit_without_target_fields_warns(self):
+        records = detector_records()
+        for name in schema.SELECTION_TARGET_FIELDS:
+            del records[4][name]
+        self.assert_issue(self.report(records), "warning:", "lacks the detector target fields")
 
 
 if __name__ == "__main__":

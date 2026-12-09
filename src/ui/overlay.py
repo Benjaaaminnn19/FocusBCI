@@ -39,6 +39,31 @@ def draw_label(frame: np.ndarray, text: str, x: int, baseline_y: int, scale: flo
     cv2.putText(frame, text, (x, baseline_y), FONT, scale, color, THICKNESS, cv2.LINE_AA)
 
 
+def _label_pad(text_h: int) -> int:
+    return max(3, round(text_h * 0.35))
+
+
+class _HudLayout:
+    """Positions shared by :func:`draw_hud` and :func:`hud_bands` (one computation, so they cannot drift)."""
+
+    def __init__(self, width: int, height: int, controls: str, status: str | None) -> None:
+        self.scale = max(0.45, min(1.0, width / 1280 * 0.7))
+        self.margin = max(8, int(width * 0.015))
+        self.top = self.margin + cv2.getTextSize("Ag", FONT, self.scale, THICKNESS)[0][1]
+        self.small = self.scale * 0.85
+        (self.controls_w, self.controls_h), self.bottom_baseline = cv2.getTextSize(controls, FONT, self.small, THICKNESS)
+        self.controls_y = height - self.margin - self.bottom_baseline
+        self.status_x = self.status_y = None
+        if status is not None:
+            status_w = cv2.getTextSize(status, FONT, self.small, THICKNESS)[0][0]
+            self.status_x = width - self.margin - status_w
+            self.status_y = self.controls_y
+            if self.status_x < self.margin + self.controls_w + 2 * self.margin:
+                self.status_y = (
+                    self.controls_y - self.controls_h - self.bottom_baseline - 2 * _label_pad(self.controls_h)
+                )
+
+
 def draw_hud(frame: np.ndarray, *, title: str, fps: float | None, controls: str, status: str | None = None) -> None:
     """Title top-left, FPS top-right, controls bottom-left and an optional status bottom-right.
 
@@ -46,9 +71,8 @@ def draw_hud(frame: np.ndarray, *, title: str, fps: float | None, controls: str,
     status label would overlap the controls (narrow frames), it is drawn on the line above them.
     """
     height, width = frame.shape[:2]
-    scale = max(0.45, min(1.0, width / 1280 * 0.7))
-    margin = max(8, int(width * 0.015))
-    top = margin + cv2.getTextSize("Ag", FONT, scale, THICKNESS)[0][1]
+    layout = _HudLayout(width, height, controls, status)
+    scale, margin, top, small = layout.scale, layout.margin, layout.top, layout.small
 
     draw_label(frame, title, margin, top, scale, WHITE)
 
@@ -56,18 +80,53 @@ def draw_hud(frame: np.ndarray, *, title: str, fps: float | None, controls: str,
     fps_w = cv2.getTextSize(fps_text, FONT, scale, THICKNESS)[0][0]
     draw_label(frame, fps_text, width - margin - fps_w, top, scale, GREEN)
 
-    small = scale * 0.85
-    (controls_w, controls_h), bottom_baseline = cv2.getTextSize(controls, FONT, small, THICKNESS)
-    controls_y = height - margin - bottom_baseline
-    draw_label(frame, controls, margin, controls_y, small, WHITE)
+    draw_label(frame, controls, margin, layout.controls_y, small, WHITE)
 
     if status is not None:
-        status_w = cv2.getTextSize(status, FONT, small, THICKNESS)[0][0]
-        status_x = width - margin - status_w
-        status_y = controls_y
-        if status_x < margin + controls_w + 2 * margin:
-            status_y = controls_y - controls_h - bottom_baseline - 2 * max(3, round(controls_h * 0.35))
-        draw_label(frame, status, max(margin, status_x), status_y, small, WHITE)
+        draw_label(frame, status, max(margin, layout.status_x), layout.status_y, small, WHITE)
+
+
+def hud_bands(width: int, height: int, controls: str, status: str | None) -> tuple[int, int]:
+    """``(top_band_bottom_y, bottom_band_top_y)``: rows ``[0, top)`` and ``[bottom, height)`` may hold HUD labels.
+
+    The top band assumes a descender in the title or FPS text (conservative); the bottom band
+    includes the status line when :func:`draw_hud` moves it above the controls.
+    """
+    layout = _HudLayout(width, height, controls, status)
+    (_, text_h), descender = cv2.getTextSize("Ag", FONT, layout.scale, THICKNESS)
+    top_band = min(height, layout.top + descender + _label_pad(text_h))
+    bottom_band = layout.controls_y - layout.controls_h - _label_pad(layout.controls_h)
+    if status is not None:
+        status_h = cv2.getTextSize(status, FONT, layout.small, THICKNESS)[0][1]
+        bottom_band = min(bottom_band, layout.status_y - status_h - _label_pad(status_h))
+    return top_band, max(0, bottom_band)
+
+
+def draw_target_label(frame: np.ndarray, reticle: Reticle, text: str, *, controls: str, status: str | None) -> None:
+    """Draw the object label (white) centred under the reticle's ROI, clear of the HUD where possible.
+
+    Tries just below the ROI (above the bottom HUD band), then just above it (below the top band);
+    if neither fits, it is drawn below the ROI, clipped to the frame, and may overlap the HUD.
+    """
+    height, width = frame.shape[:2]
+    layout = _HudLayout(width, height, controls, status)
+    top_band, bottom_band = hud_bands(width, height, controls, status)
+    scale = layout.small
+    (text_w, text_h), baseline = cv2.getTextSize(text, FONT, scale, THICKNESS)
+    pad = _label_pad(text_h)
+    x = min(max(reticle.center_px[0] - text_w // 2, layout.margin), width - layout.margin - text_w)
+    x = max(0, x)
+    _, roi_top, _, roi_bottom = reticle.roi_box_px
+    gap = pad
+    below = roi_bottom + gap + pad + text_h  # baseline whose box starts gap rows under the ROI
+    above = roi_top - gap - pad - baseline  # baseline whose box ends gap rows over the ROI
+    if below + baseline + pad <= bottom_band:
+        baseline_y = below
+    elif above - text_h - pad >= top_band:
+        baseline_y = above
+    else:
+        baseline_y = max(text_h + pad, min(below, height - baseline - pad))
+    draw_label(frame, text, x, baseline_y, scale, WHITE)
 
 
 Rect = tuple[int, int, int, int]

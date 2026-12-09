@@ -1,13 +1,15 @@
 # FocusBCI Research Plan
 
 **Track:** IDEA-000, Voluntary Targeted Attention Interface (idea status: RESEARCHING)
-**Plan version:** 0.1.3 (draft; internal integrity review only, no external scientific review; not pre-registered)
+**Plan version:** 0.2.0 (draft; a plan revision, see [Document History](#document-history); internal integrity review only, no external scientific review; not pre-registered)
 **Date:** 2026-11-23
-**Data collected under this plan:** none under a protocol (no protocol exists yet). Two exploratory developer self-test sessions of Phase 2 (2026-11-23) exist only as local session files, which are never committed; they are not participant data and test no hypothesis.
+**Data collected under this plan:** none under a protocol (no protocol has been frozen; the Phase 3 protocol in `experiments/IDEA-000/` is an unfrozen draft). Two exploratory developer self-test sessions of Phase 2 (2026-11-23) exist only as local session files, which are never committed; they are not participant data and test no hypothesis. No Phase 3 session data exist.
 
 > This plan describes research that has **not been carried out yet**. It contains no research
 > results: the only measured values in it are descriptive values from the two exploratory
-> developer self-test sessions of Phase 2 (2026-11-23), which test no hypothesis.
+> developer self-test sessions of Phase 2 (2026-11-23) and from two Phase 3 engineering checks of
+> the model file on synthetic input (2026-11-23, no camera: a forward-only check before the code
+> was written and the probe of the implemented code), none of which tests a hypothesis.
 > Every hypothesis below is untested by this project. The keyboard key F is an experimental
 > **proxy** for a voluntary focus intention; it is a deliberate key press, **not** detection of
 > thoughts or of any neural signal.
@@ -22,6 +24,9 @@ This document defines the research question, testable hypotheses, variables, exp
 design, metrics and integrity rules for the first FocusBCI track (IDEA-000). It is the protocol
 that Phase 5 (pilot experiment) follows. It is versioned with the repository; any change after
 data collection has started is recorded as a deviation (see [Scientific Integrity](#scientific-integrity)).
+Version 0.2.0 is recorded as a plan revision, not a deviation, by the project owner's ruling of
+2026-11-23 (decision O6 (a)): it was approved before any Phase 3 data existed, and the Phase 2
+self-test sessions test no Phase 3 hypothesis.
 
 ### Evidence labels and verification levels
 
@@ -44,13 +49,13 @@ verified, (4) observed and confirmed by the user. Levels are never skipped or me
 | Phase 0 | Environment inspection & initialization | DONE |
 | Phase 1 | Camera system (live video + measured FPS + Q/ESC exit) | DONE (live video, visible FPS and Q/ESC exit confirmed by the user on 2026-11-22); the camera test refactored in Phase 2 was re-confirmed live by the user on 2026-11-23 |
 | Phase 2 | Target selection (central reticle + F key proxy + local event logging) | DONE (working target-selection app and a final selection counter of 6, matching the 6 logged selections, confirmed by the user on 2026-11-23); the items the user did not report are listed under level 4 below |
-| Phase 3 | Visual object detection (local, Apple-Silicon-compatible detector) | Tentative; not started |
+| Phase 3 | Visual object detection (local, Apple-Silicon-compatible detector) | IN PROGRESS (design approved at stop point S1 on 2026-11-23; code at verification level 2; model file downloaded and verified; level-3a checks on synthetic input measured, a load check before the code was written and a probe of the implemented code; levels 3b and 4 pending, see below) |
 | Phase 4 | Focus mode (candidate target-specific assistance + metrics) | Tentative; not started |
 | Phase 5 | Pilot experiment following this plan, still using the keyboard proxy | Tentative; not started |
 
-Phases 3 to 5 are tentative, and each phase is gated by validation of the previous one. Phase 2
-was confirmed by the user on 2026-11-23; Phase 3 has not started and needs the project owner's
-separate authorization and an approved model download.
+Phases 4 and 5 are tentative, and each phase is gated by validation of the previous one. Phase 2
+was confirmed by the user on 2026-11-23. Phase 3 started on 2026-11-23 with the project owner's
+authorization, and its design and the model download were approved the same day (see below).
 
 Phase 1 verification levels:
 
@@ -91,15 +96,48 @@ user waited longer than the routine asked (a deviation from the routine, not an 
 descriptive values of both sessions, with the commit and plan-version notes, are under
 [Dependent Variables](#dependent-variables).
 
+Phase 3 (IN PROGRESS). The phase adds an optional, local, CPU-only object detector to the
+target-selection app (`--model`, off by default; without it the app behaves and logs exactly as in
+Phase 2): when the detector is on, each accepted F logs which COCO object class, if any, lay under
+the reticle centre in the frame shown at that moment. The model is YOLOX-S from the OpenCV Zoo
+(`object_detection_yolox_2022nov.onnx`, Apache-2.0), run with OpenCV's DNN module; no new
+dependency was added. No image or video is stored, and the class `person` is never shown, logged
+or counted. Stop points, each confirmed by the owner: **S1** design and download approval (done
+on 2026-11-23); **S2** code with passing automated tests, then device checks (levels 3 and 4);
+**S3** descriptive report of the exploratory runs, after which the owner fixes the numbers and the
+trial design, rules on the cue scope and commits the protocol as v1.0; **S4** confirmatory runs and
+the Phase 3 report. This revision (0.2.0) is to be committed by the owner before any exploratory
+Phase 3 run (not committed at the time of writing).
+
+Owner decisions at S1 (2026-11-23, all option (a)):
+
+| Decision | Content |
+| --- | --- |
+| O1 | Design scope approved: the optional detector inside the target-selection app, CPU only, no new packages, no images stored, `person` never shown or logged, AGPL-licensed models excluded, and the engineering defaults of the design. |
+| O2 | Download of the YOLOX-S model file approved (done; see level 3 below). |
+| O3 | The detector's accuracy in isolation is **not measured** in Phase 3, because it would need stored, labelled frames, which the owner's rule forbids. H-T1 is measured later at system level ("presented-object selection accuracy") with live cued trials that store no frames; whether those trials run in Phase 3 or Phase 5 is the owner's ruling at S3. |
+| O4 | H-T3 gains a result-age criterion: it passes only if both the display-loop-rate criterion and the result-age criterion hold (see [H-T3](#technical-feasibility-hypotheses-rq-t)); the numbers are fixed at S3. |
+| O5 | Pilot rule: exploratory Phase 3 data may inform numeric thresholds only, and this is disclosed (see [Hypothesis](#hypothesis)). |
+| O6 | This change of the plan is recorded as a revision, not a deviation (see [Purpose](#purpose)). |
+
+Phase 3 verification levels:
+
+| Level | Status |
+| --- | --- |
+| 1. Code written | Reached on 2026-11-23: `src/detection/` (verified model loading, YOLOX output decoding, pure-Python non-maximum suppression, the object-under-reticle rule, a background worker thread and the OpenCV DNN runtime), `src/session/detection_schema.py` (the shared detector constants), the level-3a probe `src/detector_probe.py`, and additive changes to `src/target_selection.py` (`--model`, `--hide-target-label`, exit code 6), `src/session/schema.py`, `src/session/summary.py` and `src/ui/overlay.py`. |
+| 2. Automated tests passed | Reached on 2026-11-23: the hardware-free `unittest` suite passes, also with `-W error -X dev`. No test needs the model file, a camera, a window or the network: the detector and the worker are replaced by fakes, decoding is tested on synthetic arrays and the model-file checks on synthetic bytes in temporary folders. Covered: box geometry and the rule's boundary cases, suppression, decoding, the model-file checks (location, symbolic links, git-ignore answer, size, SHA-256), the worker hand-off with real threads, the app with the detector on (the logged target equals the drawn label, every target status, the exit-code-6 paths, no worker thread started by a startup failure, the worker joined after Q and Ctrl+C), the summary's detector lines and label guard, the overlay (pixel-identical to Phase 2 with the detector off), the layering, and static scans (no network or deserialiser imports, no model dumps, exactly one model-parsing call, from bytes). Not covered: the real model on camera frames, real inference speed, the real camera, window and key presses. |
+| 3. Device/hardware verified | **Partly (level 3a: a feasibility check made before the code was written, and the probe of the implemented code after it).** The model file was downloaded on 2026-11-23 with the owner's approval from the pinned official URL (served by Hugging Face's CDN host `us.aws.cdn.hf.co` after one redirect); its size (35,858,002 bytes) and SHA-256 (`c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063`) matched the published values exactly; it is git-ignored by the `/models/` rule and not listed by `git status`. In the agent's shell, without a camera, `cv2.dnn.readNetFromONNX` parsed the verified bytes passed as a NumPy `uint8` buffer (opencv-python 5.1.0.95; load 0.046 s; `cv2.getNumThreads()` = 10), and a (1, 3, 640, 640) float32 input gave a (1, 8400, 85) float32 output. Forward time (`net.forward` only, no pre- or post-processing; synthetic random inputs; 20 runs after one warm-up): min 54.8 ms, median 55.8 ms, max 72.4 ms; first forward 66.3 ms. These values were measured in the agent's shell on synthetic input, not on camera frames and not inside the app, with no display loop running; they test no hypothesis (not H-T3). They imply (arithmetic only) that running the detector synchronously on every frame would hold the loop far below the about 30 frames/s of Phase 2, which supports the background-worker design. Probe of the implemented code (2026-11-23, run by the lead agent after the code was written): `.venv/bin/python -m src.detector_probe --model models/object_detection_yolox_2022nov.onnx --iterations 20` (defaults: synthetic 1920x1080 frames, 200 ticks), exit 0. Conditions: the agent's shell on the development Mac; no camera, no window and no display loop; synthetic input only (an all-zeros frame and a fixed numeric pattern, letterboxed to 640x640); on battery (53 %, discharging); other processes active (1-minute load average 5.21 before, 5.91 after). Output: model verified (size and SHA-256 matched, git-ignored); parse of the verified bytes plus warm-up on the main thread 0.109026 s (one measurement); output shape (1, 8400, 85), raw output dtype float32; runtime `opencv_dnn` with 10 threads (read from OpenCV); engine, backend and target left at the OpenCV defaults (`ENGINE_AUTO`, `DNN_BACKEND_DEFAULT`, `DNN_TARGET_CPU`): never set, and not queried. `detect()` time on the background worker thread, including pre- and post-processing: zeros n = 20, min 62.3 ms, median 66.4 ms, max 80.6 ms, 0 detections; pattern n = 20, min 65.8 ms, median 69.3 ms, max 204.9 ms, 0 detections. Main-thread tick intervals (5 ms sleep per tick), n = 200: min 5.02 ms, median 6.26 ms, max 6.35 ms with no worker thread yet; min 5.02 ms, median 6.28 ms, max 10.3 ms while the worker infers continuously. Peak resident set size of the probe process (`ru_maxrss`): 420,610,048 bytes. These values describe synthetic input in that process: they are not camera frames, not the app's display loop and not H-T3, and they test no hypothesis. An earlier, shorter probe run (`--iterations 3 --ticks 50`) was a functional check only. A later fix changed how the probe and the app start the worker thread (the thread is started only after the runner is stored) and did not change the detection code; the same command was then run once more on the final code on 2026-11-23, exit 0, under the same conditions except battery 25 % (discharging) and a 1-minute load average of 10.84 before and 10.53 after: parse plus warm-up 0.101359 s; `detect()` zeros n = 20, min 67.1 ms, median 75.4 ms, max 85.9 ms; pattern n = 20, min 92.8 ms, median 102.9 ms, max 110.9 ms; 0 detections; tick intervals median 6.26 ms (max 6.32 ms) with no worker and 6.28 ms (max 12.5 ms) with the worker busy; peak resident set size 419,135,488 bytes. The difference between the two runs shows that these times depend on the machine's load; neither run is a measurement of the app. The app with `--model` has not been run with the real model. **Level 3b** (the app with the camera and `--model`, run by the owner in Terminal.app): not reached. |
+| 4. Observed and confirmed by the user | Not reached: the owner's level-4 routine in Terminal.app is pending. |
+
 ### Position in the idea lifecycle
 
 | Lifecycle step | IDEA-000 status |
 | --- | --- |
 | 1. Register the idea | Done (registered as IDEA-000). |
 | 2. Analyse scientific background | In progress (summarized in this plan; not a systematic review). |
-| 3. Analyse technological feasibility | In progress (the Phase 1 camera code and the Phase 2 reticle, F-key and logging code are shared groundwork, not tests of any hypothesis in this plan; detector feasibility open). |
-| 4. Define testable hypotheses | Drafted in this document (v0.1). |
-| 5. Design an experiment | Drafted in this document (v0.1); pilot not run. |
+| 3. Analyse technological feasibility | In progress (the Phase 1 camera code and the Phase 2 reticle, F-key and logging code are shared groundwork, not tests of any hypothesis in this plan; detector feasibility in progress: Phase 3 code at level 2 and level-3a checks on synthetic input (a load check of the model and the probe of the implemented code), no camera run yet). |
+| 4. Define testable hypotheses | Drafted in this document (v0.1; H-T1 and H-T3 revised in v0.2.0). |
+| 5. Design an experiment | Drafted in this document (v0.1); pilot not run. A draft Phase 3 protocol for H-T1 and H-T3, `experiments/IDEA-000/phase3_detector_protocol.md`, has every threshold and trial-design item marked TO BE FIXED BY OWNER and is not frozen. |
 | 6. Independent prototype | Not started for the attention assistance. |
 | 7. Tests and measurement of results | Not started. |
 | 8. Integration into the system | Not applicable until justified by step 7. |
@@ -126,7 +164,7 @@ The initial research question of FocusBCI is:
 | Term | Meaning in this plan |
 | --- | --- |
 | Non-invasive system | A laptop camera, software and a keyboard. Nothing touches or enters the body. |
-| Visual target information | The part of the camera image under a fixed central reticle (Phase 2) and, from Phase 3, the object a local detector reports under the reticle. |
+| Visual target information | The part of the camera image under a fixed central reticle (Phase 2) and, from Phase 3 (optional, with `--model`), the object a local detector reports under the reticle centre. |
 | Voluntary focus command | A deliberate press of the F key while the intended target is under the reticle. This is a **proxy** chosen for experimental control; it is not a neural signal and carries no information about brain activity. |
 | Target-specific attentional assistance | A change to the displayed video that is applied to the selected target only (Phase 4 candidates: highlighting, magnification, contrast enhancement, de-emphasis of distractors around the target). "Attentional" describes the intended purpose of supporting the user's task; the system does not measure or alter attention in the brain. Which assistance helps, if any, is an open question. |
 
@@ -152,12 +190,21 @@ All hypotheses in this section are labelled **HYPOTHESIS**: none has been tested
 Numeric thresholds are **not** fixed here, and no value is assumed now. Each threshold is written
 into a versioned protocol under `experiments/` **before** the data that test it are collected:
 
-- Technical thresholds (`p0`, minimum useful accuracy, `L_max`, `F_min`, `R_max`): from the trial
-  design, the requirements of the candidate task and exploratory engineering runs in Phases 2 and 3.
+- Technical thresholds (`p0`, minimum useful accuracy, `L_max`, `F_min`, the result-age bound
+  `RA_max` and its percentile `q`, `R_max`): from the trial design, the requirements of the
+  candidate task and exploratory engineering runs in Phases 2 and 3.
 - Human-performance thresholds (significance level, smallest effect size of interest): from the
   Phase 5 pilot, frozen in the pre-registration.
 
 Data used to choose a threshold are never reused to test the hypothesis that depends on it.
+
+Pilot rule for Phase 3 exploratory data (owner decision O5 (a), 2026-11-23): the exploratory
+Phase 3 runs (free selections, no cues, no trial list) may inform **numeric thresholds only**, for
+example `max_result_age_s`, `F_min`, `RA_max`, percentile levels and the detector's thresholds; they
+do not shape the trial design. The frozen protocol lists which values they informed. Confirmatory
+data are collected only after the owner has committed the frozen protocol. Because the owner, as
+developer and only participant, sees the object label during the exploratory runs and learns which
+distances, grips and orientations work, this exposure is disclosed with any result.
 
 ### Background (context, not evidence for this system)
 
@@ -175,13 +222,40 @@ Data used to choose a threshold are never reused to test the hypothesis that dep
 
 | ID | Hypothesis (H1) | Null hypothesis (H0) | Earliest phase | Threshold |
 | --- | --- | --- | --- | --- |
-| H-T1 | When the participant aligns the reticle with a cued target and presses F, the system's selected target matches the cued target at a rate above chance level `p0`. | Selection accuracy is less than or equal to `p0`. | Phase 3 (needs object identity from the detector) | `p0` defined by the trial design (for example `1/k` with `k` candidate objects visible); a minimum useful accuracy is also pre-specified, because "above chance" alone is a low bar. |
+| H-T1 | When the participant aligns the reticle with a cued target and presses F, the system's selected target matches the cued target at a rate above chance level `p0`. | Selection accuracy is less than or equal to `p0`. | Phase 3 or Phase 5 (needs object identity from the detector; whether the cued trials run in Phase 3 or Phase 5 is the owner's ruling at S3) | `p0` defined by the trial design (see the H-T1 note below: with one object held, `1/k` with `k` the number of cue categories, not of visible objects); a minimum useful accuracy is also pre-specified, because "above chance" alone is a low bar. |
 | H-T2 | A pre-specified statistic (for example the 95th percentile) of the system latency, from the F key event registered by the application to the logged, committed selection, is below `L_max`. | That statistic is greater than or equal to `L_max`. | Phase 2 | `L_max` fixed before the confirmatory technical runs. |
-| H-T3 | With the detector enabled, a pre-specified statistic (for example the 5th percentile) of the measured display-loop rate on the reference hardware (Apple M4, macOS 27.0.1) is at or above `F_min`. | That statistic is below `F_min`. | Phase 3 | `F_min` fixed before the confirmatory technical runs. |
+| H-T3 | With the detector enabled on the reference hardware (Apple M4, macOS 27.0.1), both hold: (i) a pre-specified low percentile (for example the 5th) of the per-frame display-loop rate is at or above `F_min`, and (ii) the pre-specified `q`-th percentile of the per-frame result age over the displayed frames is at or below `RA_max`. | Statistic (i) is below `F_min`, or statistic (ii) is above `RA_max`. | Phase 3 | `F_min`, the rate percentile level and its computation method, `q` and `RA_max` fixed before the confirmatory technical runs. |
 | H-T4 | During defined no-intent periods (free viewing, no cue), the rate of unintended selections is below `R_max` per minute. | The false activation rate is greater than or equal to `R_max`. | Phase 2 | `R_max` fixed before the confirmatory technical runs. |
 
 Notes:
 
+- H-T1 (revised in 0.2.0, decision O3 (a)): the built-in camera faces the user, so "aligns the
+  reticle with a cued target" means "holds the cued object at the fixed reticle": the object is
+  moved to the reticle, not a reticle pointed at the world. The measured quantity is
+  **presented-object selection accuracy**, a system-level measure of the detector, the
+  object-under-reticle rule, the participant's alignment and the lighting together. It is measured
+  with live cued presentation trials that store no frames: a pre-generated trial list gives the
+  cue, and the rule's output for the frame shown at the F press is logged. The scoring and
+  exclusion rules are fixed by the owner in the Phase 3 protocol at S3 (proposed there: every
+  output other than the cued label, including nothing at the centre, no result yet, a stale result
+  or any other class, scores as incorrect). With one object held per trial and the cue balanced
+  over `k` distinct categories, `p0 = 1/k`, where `k` is the number of cue categories, not the
+  number of visible objects. The detector's accuracy in isolation is not measured in Phase 3,
+  because it would need stored, labelled frames; H-T1 also cannot establish ground truth
+  independent of the participant's compliance, or accuracy for a naive presenter. The trial design
+  is fixed in the Phase 3 protocol.
+- H-T3 (revised in 0.2.0, decision O4 (a)): with the detector running on a background thread, the
+  display loop can stay fast while object labels lag, so smooth video with stale labels must not
+  pass. Statistic form: (i) the per-frame display-loop rate is `1 / Δt`, with `Δt` between the
+  `t_read_end_s` values of consecutive `frame` records, and a low percentile of it is compared with
+  `F_min`; (ii) a displayed frame's result age is its `t_read_end_s` minus the `t_frame_read_end_s`
+  of the detection result shown on it, reconstructed from the `frame` records and the
+  `shown_from_frame_index` of the `detection` records, and its `q`-th percentile over the displayed
+  frames is compared with `RA_max`. H-T3 passes only if both criteria pass. The numbers, the
+  percentile computation method, the number and duration of runs, the warm-up exclusion and the
+  power state are fixed in the Phase 3 protocol. For reference only, not a threshold: the two
+  Phase 2 sessions had mean display-loop rates of 29.82 and 29.93 frames/s with logging and without
+  a detector; the camera's own delivery rate was not measured.
 - H-T4 is expected to be easy to satisfy with a keyboard. Its purpose is to establish a baseline
   for the Midas touch problem, against which any later selection method (dwell time, eye tracking,
   EEG) must be compared on the same metric.
@@ -241,7 +315,9 @@ Notes:
 Blocks in square brackets do not exist yet. The Phase 1 blocks and the three Phase 2 blocks
 (reticle, F-key proxy, event log) have code; the Phase 2 blocks are tested with fakes (level 2)
 and ran on the device in the user's live runs of 2026-11-23 (levels 3 and 4; see
-[Status at a glance](#status-at-a-glance) for what was and was not reported).
+[Status at a glance](#status-at-a-glance) for what was and was not reported). The Phase 3 object
+detector (optional, `--model`) has code tested with fakes and synthetic arrays (level 2); it has
+not yet run on camera frames.
 
 ```text
   +---------------------------+
@@ -270,7 +346,9 @@ and ran on the device in the user's live runs of 2026-11-23 (levels 3 and 4; see
                 |
                 v
   +---------------------------+
-  | [Object detector]         |  Phase 3 | not implemented; HYPOTHESIS (H-T1, H-T3)
+  | Object detector           |  Phase 3 | optional (--model); IMPLEMENTED at level 2
+  | (optional, CPU, local)    |          | (fakes, synthetic arrays); not yet run on
+  | YOLOX-S via OpenCV DNN    |          | camera frames; HYPOTHESIS (H-T1, H-T3)
   +-------------+-------------+
                 |
                 v
@@ -297,20 +375,23 @@ and ran on the device in the user's live runs of 2026-11-23 (levels 3 and 4; see
 ```
 
 The F key is an input event, not a processing stage: for each accepted F event, the Phase 2 code
-logs the frame index, the frame size, the reticle centre and the region-of-interest (ROI) box. It
-knows nothing about what lies in the ROI; object identity comes with Phase 3.
+logs the frame index, the frame size, the reticle centre and the region-of-interest (ROI) box.
+Without `--model` it knows nothing about what lies in the ROI. With `--model` (Phase 3), the
+detector's latest result is cached once per loop iteration, the object-under-reticle rule is
+applied to it, and an accepted F logs that same choice, so the logged target is by construction the
+one drawn on that frame.
 
 | Block | Phase | Implementation status | Evidence label | Location / how tested |
 | --- | --- | --- | --- | --- |
 | Camera device | 1 | Done; real device opened in the user's live runs (level 3; 2026-11-22, and 2026-11-23 after the Phase 2 refactor) | IMPLEMENTED (automated tests; user's live runs) | `src/vision/camera.py`: `Camera`, `CameraConfig`, `list_cameras`, `CameraError` / `CameraOpenError` / `CameraNotFoundError` / `CameraReadError`; AVFoundation backend on macOS; waits for the first valid frame within a timeout; retries failed reads for up to 2 s before reporting the camera as lost; separates "no camera at this index" (device enumeration, no capture) from permission or busy errors; idempotent open/release; context manager; read-only `failed_reads` counter of unsuccessful read calls (added in Phase 2, additive, unit-tested; both live target-selection sessions of 2026-11-23 logged 0 failed read attempts, so no non-zero count has been recorded on the device; non-zero counts are covered only by the tests). Tested in `tests/test_camera.py` with an injected fake capture factory, device lister, clock and sleep. Real device opened in the user's live run on 2026-11-22 and, with the refactored code, in the user's live runs on 2026-11-23. |
 | Frame + live window + FPS | 1 | Done; live video confirmed by the user (level 4, 2026-11-22); refactored in Phase 2 and re-confirmed live by the user (levels 3 and 4, 2026-11-23) | IMPLEMENTED (automated tests, the window loop with a fake window; user's live runs of the pre-refactor code on 2026-11-22 and of the refactored code on 2026-11-23) | `src/vision/fps.py`: `FpsMeter` (frames / elapsed seconds over 0.5 s windows on `time.monotonic`, exponential smoothing across windows, `None` until a full window is measured). `src/camera_test.py` (shared overlay, window and CLI helpers in `src/ui/` since Phase 2): overlay title "FOCUSBCI — CAMERA TEST" top-left, FPS top-right ("FPS: --" until measured), "Q / ESC: quit" bottom-left; exits on Q, q, ESC or window close; headless `--probe-frames N` mode. Tested in `tests/test_fps.py` and `tests/test_camera_test_app.py` (fake window, fake camera; no real window or camera). On 2026-11-22 the user confirmed live video, a visible FPS indicator and the window closing with Q or ESC; the FPS value was not reported. On 2026-11-23 the user re-ran the refactored camera test and confirmed that it works (instructed checks: live video, the FPS indicator, closing with Q or ESC); again no FPS value was reported. |
 | Central reticle | 2 | Done; ran inside the target-selection app in the user's live runs (2026-11-23); the user confirmed that the app works but did not separately report the reticle or its amber highlight | IMPLEMENTED (hardware-free automated tests, level 2; user's live runs, 2026-11-23); engineering component, no research claim on its own | `src/selection/reticle.py` (`Reticle`, `ROI_FRACTION = 0.2`, no CLI option), drawn by `src/ui/overlay.py` (`reticle_rects`, `draw_reticle`; filled rectangles only): crosshair with a central gap plus L-shaped corner marks on a square ROI centred on `(w // 2, h // 2)`, side 20 % of the shorter frame side, half-open box `[x0, y0, x1, y1)` in the delivered, unmirrored frame (origin top-left). Shown by `src/target_selection.py` (window `FOCUSBCI - TARGET SELECTION`). Tested in `tests/test_selection.py`, `tests/test_ui.py` and `tests/test_target_selection_app.py` (synthetic frames, fake window). |
-| Object detector | 3 | Not implemented | HYPOTHESIS for this pipeline and hardware (general object detection is DEMONSTRATED in computer vision, for example Redmon et al., 2016) | Local, Apple-Silicon-compatible detector; model choice to be evaluated; weights never committed (excluded by `.gitignore`). |
+| Object detector | 3 | In progress: code written and hardware-free automated tests passing (level 2); model file downloaded and verified; level-3a checks on synthetic input in the agent's shell, a load check and the probe of the implemented code (see [Status at a glance](#status-at-a-glance)); not yet run with the camera (levels 3b and 4 pending) | Code: IMPLEMENTED at level 2 (fakes, synthetic arrays, synthetic model bytes). Research claims: HYPOTHESIS (H-T1, H-T3) for this pipeline and hardware (general object detection is DEMONSTRATED in computer vision, for example Redmon et al., 2016) | `src/detection/` with shared constants in `src/session/detection_schema.py`; switched on with `--model models/object_detection_yolox_2022nov.onnx` in `src/target_selection.py`. YOLOX-S (OpenCV Zoo, Apache-2.0, 80 COCO classes, 640x640 input) run on the CPU by OpenCV's DNN module in a background thread that takes a new frame only when idle. At every start the file must lie directly in `models/` (no symbolic links), be git-ignored (fail-closed) and match the registered size and SHA-256; it is parsed from those same verified bytes. Rule: among detections with score at least 0.5 whose box contains the reticle centre pixel, the one with the smallest box area; `person` is dropped after the per-anchor class choice and is never shown, logged or counted. Thresholds are provisional engineering defaults until the protocol freezes them. The weights are never committed (`/models/` is git-ignored). Tested in `tests/test_detection_*.py`, `tests/test_model_file.py`, `tests/test_detector_probe.py`, `tests/test_target_selection_app.py`, `tests/test_session_summary.py` and `tests/test_ui.py`. |
 | F-key intention proxy | 2 | Done; real F presses logged and filtered in the user's live run (levels 3 and 4, 2026-11-23) | Key handling and filter: IMPLEMENTED (hardware-free automated tests with a fake window and fake clock, level 2; user's live run, 2026-11-23: 35 raw F events, 6 accepted, 29 rejected; the user reported a final counter of 6). Research claims: HYPOTHESIS (H-T2, H-T4), untested | Keyboard event as a stand-in for a voluntary intention, not thought detection. `src/selection/focus_key.py` (`FocusKeyFilter`, `REFRACTORY_RULE`): F or f; an F event less than the refractory period after the previous F event of any kind (accepted or rejected) is rejected (default 500 ms, `--refractory-ms` 0 to 5000). `src/target_selection.py`: after each frame's `cv2.waitKeyEx(1)`, up to 8 queued keys are handled, each timestamped when dequeued; an accepted F turns the reticle amber with thicker corner marks for 0.4 s (one steady change, no flashing) and increments the on-screen selection counter. Tested in `tests/test_selection.py` and `tests/test_target_selection_app.py`. |
 | Event log | 2 | Done; two session files from the user's live runs (level 3, 2026-11-23), both complete with no issues per the summary tool; the agent's cross-check found that the 6 logged selections match the final counter of 6 that the user reported (the user did not observe the log itself, so the event log stays at level 3) | IMPLEMENTED (hardware-free automated tests with fakes and a faulty writer, temporary folders only, level 2; two live session files, 2026-11-23) | `src/session/` (`schema.py`, `event_log.py`: `SessionLog`, `prepare_sessions_dir`; `metadata.py`; `summary.py`): format `focusbci.session.v1` (see [Data management and privacy](#data-management-and-privacy)); local session files under `data/sessions/` (git-ignored except `.gitkeep`). On by default; `--no-log` writes nothing. Tested in `tests/test_event_log.py`, `tests/test_session_metadata.py`, `tests/test_session_summary.py` and `tests/test_target_selection_app.py`. |
 | Focus assistance + metrics | 4 | Not implemented | HYPOTHESIS (H-P1 to H-P4) | Candidate visual modifications of the selected target; which helps, if any, is open. |
 
-Design notes for the current code (Phases 1 and 2):
+Design notes for the current code (Phases 1 to 3):
 
 - Nothing is recorded, saved or transmitted by the Phase 1 camera test (by design, verified by code
   inspection; a test checks that it writes no file). The Phase 2 app stores nothing but its event
@@ -328,8 +409,16 @@ Design notes for the current code (Phases 1 and 2):
   `src/selection` and `src/vision` (camera errors), never on `src/session` or an app; the apps
   depend on `src/ui`, `src/selection`, `src/session` and `src/vision`; `src/vision` has no window
   code. No module is named `logging` or `select`, which would shadow the standard library.
-- Future modules (detector, assistance) will be added as separate modules when their phase
-  starts, each with its own tests, without rebuilding the camera layer.
+- Phase 3 modules and layering: `src/detection/` uses the standard library, NumPy (decoding and
+  runtime only) and OpenCV (in `src/detection/opencv_dnn.py` only), and from `src/session` only
+  the shared constants of `src/session/detection_schema.py`; `src/session` imports nothing from
+  `src/detection`, and `src/ui`, `src/selection` and `src/vision` never import it. Only the
+  application layer (`src/target_selection.py`, `src/detector_probe.py`) connects the detector to
+  the reticle and injects the git check. With the detector on, frames still exist only in memory;
+  a test fails if any module under `src/` imports a network or deserialiser module.
+- The detector was added in Phase 3 as the separate package `src/detection/`, with its own tests
+  and without rebuilding the camera layer. Future modules (assistance) will be added the same way
+  when their phase starts.
 
 ### Long-term conceptual architecture (owner's vision): SPECULATIVE
 
@@ -358,10 +447,10 @@ SPECULATIVE.** It is shown separately so that it is never confused with the curr
 | Conceptual block | Current stand-in | Evidence status of the component |
 | --- | --- | --- |
 | Smart Lens / Eye Tracking | Central reticle (indicates where the camera points, not where the user looks) | External eye trackers: DEMONSTRATED as a research and interaction technology (for example Jacob, 1991). Eye tracking in a smart lens: SPECULATIVE for this project. |
-| Visual Target Identification | Future object detector (Phase 3) | General object detection: DEMONSTRATED. In this pipeline: HYPOTHESIS. |
+| Visual Target Identification | Optional object detector (Phase 3, in progress; code at level 2) | General object detection: DEMONSTRATED. In this pipeline: HYPOTHESIS. |
 | Brain-Computer Interface | F key | Non-invasive EEG BCIs for discrete selection in laboratory settings: DEMONSTRATED, with substantial limitations (Farwell & Donchin, 1988; Wolpaw et al., 2002). In this project: not started. |
 | Voluntary Intention Classification | F key (the user decides when to press) | Classifying trained, task-bound EEG patterns (for example motor imagery): DEMONSTRATED in the laboratory (Pfurtscheller & Neuper, 2001). Offline classification of a voluntary selection intention from non-invasive EEG in this project's task: HYPOTHESIS, untested here (a later exploratory track). Decoding a spontaneous, untrained, general "I want to focus on this" intention: SPECULATIVE; this project knows of no established method. |
-| AI Processing | Detector plus rule-based assistance (Phases 3 and 4, not implemented) | HYPOTHESIS for this project. |
+| AI Processing | Detector plus rule-based assistance (detector: Phase 3, code at level 2; assistance: Phase 4, not implemented) | HYPOTHESIS for this project. |
 | Target-Specific Focus Assistance | Candidate visual modifications (Phase 4, not implemented) | HYPOTHESIS (H-P1 to H-P4). |
 
 ---
@@ -402,7 +491,7 @@ data are stored with session data.
 
 | Variable | Definition | How measured | Earliest phase |
 | --- | --- | --- | --- |
-| Target-identification accuracy | Proportion of selections in which the system's selected target matches the cued target | Cued target per trial (from the trial plan) compared with the logged selection | Phase 3 |
+| Target-identification accuracy (presented-object selection accuracy, H-T1) | Proportion of cued trials in which the logged target at the F press matches the cued category; system level (detector, rule, the participant's alignment and lighting together), not the detector's accuracy in isolation | Cued target per trial (from the pre-generated trial list) compared with the logged `target_status` and `target` of the `selection_commit` record; no frames stored | Phase 3 or Phase 5 (owner's ruling at S3) |
 | Selection latency, user component | Time from cue onset to the F key event | Monotonic timestamps in the event log. The F key time (`t_key_s`) is logged since Phase 2; cue onset is not, because the Phase 2 app has no cues (cues need a protocol, Phase 5) | Phase 2 (F key time); cues: Phase 5 |
 | Selection latency, system component | Time from the F key event registered by the application to the committed selection in the log | Logged per accepted F event: `system_latency_s = t_commit_s - t_key_s` in the `selection_commit` record (definition and exclusions under [H-T2](#technical-feasibility-hypotheses-rq-t)) | Phase 2 |
 | False activation rate | Selections not preceded by a cue, or selections of a non-cued object, per minute and per trial (the Midas touch problem of unintended selection) | Event log during no-intent periods and cued trials. Since Phase 2 every raw F event is logged (`focus_key`, with `accepted` and `reject_reason`) together with the first and last poll times (exposure); no-intent periods need a protocol | Phase 2 |
@@ -412,13 +501,19 @@ data are stored with session data.
 | Subjective workload | Workload ratings per condition | Candidate instrument: NASA-TLX (Hart & Staveland, 1988), raw or weighted form fixed in the pre-registration | Phase 5 |
 | System frame rate | Display-loop and capture rates | Per-frame monotonic timestamps logged and analysed offline (the on-screen value from `FpsMeter` is smoothed and is for display only); capture rate without a window via `--probe-frames N`. Since Phase 2 one `frame` record per loop iteration (`t_read_start_s`, `t_read_end_s`, `t_gui_start_s`, `t_poll_s`); the summary tool reports a mean display-loop rate and n / min / median / max of loop intervals, descriptively | Phase 1 (display), Phase 2 (logged) |
 | Frame interval jitter | Variability of intervals between consecutive frames | Per-frame timestamps in the `frame` records | Phase 2 |
-| Detector inference time | Time per frame spent in the detector | Monotonic timestamps around the detector call | Phase 3 |
+| Detector inference time | Time per inference spent in the detector | Monotonic timestamps around the detector call on the worker thread: `t_infer_start_s` and `t_infer_end_s` in each `detection` record (IMPLEMENTED at level 2; the model load and warm-up time is logged separately in `session_start.detector`) | Phase 3 |
+| Result age | Age of the detection result shown on a frame: the frame's `t_read_end_s` minus the `t_frame_read_end_s` of the inferred frame whose result is shown | Per displayed frame, reconstructed from the `frame` and `detection` records (`shown_from_frame_index`); at each accepted F also logged directly as `result_age_at_frame_s` and `result_age_at_key_s` (IMPLEMENTED at level 2) | Phase 3 |
 
 Note: the Phase 1 camera test logs nothing. The Phase 2 app logs per-frame timestamps, every raw
 F event, accepted selections and failed read attempts (IMPLEMENTED; level 2 with fakes, levels 3
-and 4 in the user's live runs of 2026-11-23). No variable above has been measured under a
-protocol; the only measured values are the descriptive values of two exploratory self-test
-sessions, below. `failed_read_attempts_total` counts unsuccessful camera read calls (`Camera.read()`
+and 4 in the user's live runs of 2026-11-23). With `--model`, the Phase 3 app also logs one
+`detection` record per completed inference picked up by the display loop (counts and times only;
+an inference still running, or completed but not yet picked up, when the session ends is not
+logged) and the target fields at each accepted F (IMPLEMENTED at level 2; no Phase 3 session file
+exists yet). No variable above has been measured under a protocol; the only measured session values
+are the descriptive values of two exploratory self-test sessions, below (the Phase 3 level-3a
+checks on synthetic input, a load check and the probe of the implemented code, are described under
+[Status at a glance](#status-at-a-glance)). `failed_read_attempts_total` counts unsuccessful camera read calls (`Camera.read()`
 retries them every 10 ms for up to `read_timeout_s`, default 2 s; exposed as `Camera.failed_reads`);
 it is neither a count of dropped frames nor a stall duration. `t_poll_s` is not a display time, and
 the `frame_index` of a key is the last frame passed to `imshow` before the `waitKeyEx` call that
@@ -466,10 +561,11 @@ Notes on these values:
   by file modification times, not by a hash). The session files' own metadata records commit
   `7611b90` with tracked changes and untracked files present, because the Phase 2 code was not yet
   committed when it ran, so the commit stored in the files does not fully identify the code.
-- Plan version: both sessions recorded plan version 0.1.2, which was current when they ran; this
-  update (0.1.3) changes no hypothesis, threshold or design, and sessions from now on record 0.1.3.
-- The two session files are local under `data/sessions/` (git-ignored, mode 0600); the owner's
-  retention decision (keep or delete) is pending.
+- Plan version: both sessions recorded plan version 0.1.2, which was current when they ran; the
+  0.1.3 update changed no hypothesis, threshold or design. Since the 0.2.0 revision, new sessions
+  record 0.2.0.
+- The two session files are local under `data/sessions/` (git-ignored, mode 0600); on 2026-11-23
+  the owner decided to keep them locally (no retention period is set).
 
 ---
 
@@ -482,10 +578,14 @@ Notes on these values:
    2026-11-22, and repeated on 2026-11-23 for the code refactored in Phase 2).
 2. **Technical checks (Phases 2 and 3), self-testing.** The developer tests the reticle, F key
    logging and detector on the reference hardware (RQ-T). Exploratory runs are used to choose the
-   thresholds `L_max`, `F_min` and `R_max`; separate, later runs test H-T1 to H-T4 against them.
+   thresholds `L_max`, `F_min` (with its percentile level), `RA_max` (with its percentile `q`) and
+   `R_max`; separate, later runs test H-T1 to H-T4 against them.
    These are engineering measurements and are reported as such. The first two exploratory Phase 2
    self-test sessions were run on 2026-11-23 (descriptive values under
-   [Dependent Variables](#dependent-variables)); no threshold has been set.
+   [Dependent Variables](#dependent-variables)); no threshold has been set. In Phase 3 the
+   exploratory runs are free selections (no cues, no trial list) reported descriptively, with no
+   accuracy or agreement figure; under the pilot rule (O5) they may inform numeric thresholds only,
+   and the confirmatory runs follow the frozen Phase 3 protocol.
 3. **Pilot (Phase 5).** A small pilot following this plan, still using the keyboard proxy.
    No pilot data are collected, from the developer or anyone else, before appropriate ethics review
    and informed-consent procedures are in place (see [Ethics and consent](#ethics-and-consent)).
@@ -572,9 +672,9 @@ decision. Pre-registration follows the rationale described by Nosek et al. (2018
   the model provider's servers.
 - Participants are identified only by pseudonymous codes; names and contact details, if consent
   forms require them, are kept separately from session data and never in the repository.
-- By default no video or images are stored. Storing frames (for example for detector evaluation)
-  is a separate protocol decision that requires explicit consent and a documented retention and
-  deletion procedure. Recordings and captures are excluded by `.gitignore`.
+- By default no video or images are stored. Storing frames is a separate protocol decision that
+  requires explicit consent and a documented retention and deletion procedure. Recordings and
+  captures are excluded by `.gitignore`.
 - Storage on an encrypted disk is recommended. The retention period is defined in the protocol.
   The repository folder is not synced to iCloud or another cloud service (owner's statement; not
   checked by the agent).
@@ -599,6 +699,21 @@ decision. Pre-registration follows the rationale described by Nosek et al. (2018
   absolute paths, environment variables, exception text (stderr only; `error_class` is a class
   name), key codes other than F/f, participant data, free text. The app has no participant, notes
   or log-folder options.
+- Phase 3 additions (IMPLEMENTED at level 2; only with `--model`, and files written without it are
+  unchanged; still `focusbci.session.v1`, because every change is additive): `phase` 3;
+  `session_start.detector` (model name, file base name, SHA-256, size, source URL, licence,
+  runtime settings, thresholds, a hash of the class list, the excluded classes, the rule, the
+  maximum result age, the scheduling, the warm-up duration, definitions and a privacy block); one
+  `detection` record per completed inference picked up by the display loop (indices, times and the
+  number of detections only; an inference still running, or completed but not yet picked up, when
+  the session ends is not logged);
+  in `selection_commit`, the target status, the target (class id, label, score, box) or null, the
+  indices and ages of the result used, and the candidates (detections overlapping the ROI at that
+  selection, for offline re-scoring); `session_end.detection_results`; end reason
+  `detector_error`. Never written: frames, crops, ROI pixels, tensors or raw model outputs, paths of
+  the model file other than its base name, and any detection of `person`, not even a count. The
+  model file itself (`models/object_detection_yolox_2022nov.onnx`) stays local, is git-ignored and
+  is never committed; it is downloaded again only with the owner's approval.
 - File modes and preflight: each file is created exclusively (never overwritten) with mode 0600;
   `data/sessions/` is created with mode 0700 only if missing (an existing folder keeps its
   permissions). Before the camera opens, the app refuses with exit code 5 if `data/` or
@@ -608,11 +723,14 @@ decision. Pre-registration follows the rationale described by Nosek et al. (2018
 - Summary tool: `.venv/bin/python -m src.session.summary data/sessions/<file>.jsonl` validates a
   file (status complete, incomplete or invalid, with issues) and prints descriptive statistics
   only: counts, exposure, n / min / median / max of timing variables; no percentiles, thresholds or
-  hypothesis tests.
+  hypothesis tests. For files written with the detector on it adds detector lines (model, rule,
+  result count, n / min / median / max of inference time and result ages, target-status counts and
+  target-label counts); a label is printed only if it is a COCO class name that is not excluded, so
+  `person` is never printed, and candidate labels are never printed.
 - Retention: self-test session files stay local until the project owner decides after the Phase 2
   report; a file is deleted with `rm data/sessions/<file>` (the command is printed at exit).
   `git clean -x` or `git clean -X` would also delete session files. For the two session files of
-  2026-11-23 the owner's retention decision (keep or delete) is still pending.
+  2026-11-23 the owner decided on the same day to keep them locally (no retention period is set).
 - Agent access (owner decision, 2026-11-23): AI agents may run the summary tool on real session
   files and read only its aggregate output; they never read, print or search raw files under
   `data/sessions/`, and files of future participants are never read by agents, because whatever an
@@ -636,7 +754,10 @@ decision. Pre-registration follows the rationale described by Nosek et al. (2018
 | Task accuracy | Proportion correct per condition; model-based contrasts | H-P2, H-P3 |
 | Speed-accuracy | Joint reporting of reaction time and accuracy per condition | H-P1 to H-P3 |
 | Subjective workload | Scores per condition | H-P4 |
-| Detector quality (Phase 3) | Accuracy of "object under the reticle" on a labelled local evaluation set (requires stored frames; see [Data management and privacy](#data-management-and-privacy)); inference time per frame on the reference hardware | H-T1, H-T3 |
+| Presented-object selection accuracy (live cued presentation trials) | System level: detector × rule × the owner's alignment; phase per the owner's cue-scope ruling at S3 (Phase 3 or Phase 5) | H-T1 |
+| Detector accuracy in isolation | Not measured in Phase 3, because it needs labelled stored frames, which the owner's rule forbids | Not applicable |
+| Detector inference time | Inference time per frame on the reference hardware | H-T3 |
+| Result age | Distribution and pre-specified `q`-th percentile of the per-frame result age over the displayed frames, with the detector on | H-T3 |
 
 Success criteria:
 
@@ -644,7 +765,8 @@ Success criteria:
 | --- | --- |
 | Chance level `p0` and minimum useful accuracy | To be fixed by the trial design before the confirmatory technical runs |
 | `L_max` (system latency bound) | To be fixed before the confirmatory technical runs (Phases 2 and 3) |
-| `F_min` (minimum frame rate) | To be fixed before the confirmatory technical runs (Phase 3) |
+| `F_min` (minimum frame rate), with the rate percentile level and its computation method | To be fixed before the confirmatory technical runs (Phase 3) |
+| `RA_max` (result-age bound) and its percentile `q` | To be fixed before the confirmatory technical runs (Phase 3) |
 | `R_max` (maximum false activation rate) | To be fixed before the confirmatory technical runs (Phases 2 and 3) |
 | Significance level and smallest effect size of interest | To be fixed from the pilot and frozen in the pre-registration |
 
@@ -659,13 +781,28 @@ excluded trials with the reason for exclusion.
   obtained with it say nothing about decoding intention from the brain.
 - **The webcam is not an eye tracker.** The reticle shows where the camera points, not where the
   user looks. The system cannot know what the user is attending to.
-- **No detector yet.** Until Phase 3, the system has no information about object identity; target
-  identification accuracy (H-T1) cannot be measured.
+- **The detector is not verified on the device.** The Phase 3 detector exists as code at level 2
+  (fakes and synthetic arrays). The model file parsed and ran on synthetic input in the agent's
+  shell (level 3a), also inside the probe of the implemented code, but nothing has run on camera
+  frames: its speed in the app, its result ages,
+  its labels on held-up objects and its effect on the display-loop rate are unknown until the
+  owner's runs in Terminal.app (levels 3b and 4). Published accuracy figures come from COCO images,
+  not from held-up objects in front of this camera, and are not evidence for this setup.
+- **Detector accuracy in isolation is not measured.** It would need labelled stored frames, which
+  the owner's rule forbids. H-T1 measures presented-object selection accuracy at system level,
+  which rests on the participant's compliance with the cue and cannot separate detector errors
+  from alignment errors.
 - **No cues and no protocol yet.** H-T4 cannot be tested until a protocol defines no-intent
-  periods; user latency and missed selections need cues (Phase 5).
+  periods; user latency and missed selections need cues (Phase 5). H-T1 needs live cued trials
+  (Phase 3 or Phase 5, by the owner's ruling at S3). The Phase 3 protocol is a draft with no
+  thresholds.
 - **Single camera.** One built-in MacBook Air camera: monocular (no depth), fixed field of view,
   facing the user. Aligning targets with the reticle may be impractical with this arrangement
-  (open question, still open).
+  (open question, still open); for H-T1 the object is held up to the fixed reticle. Whether macOS
+  Center Stage moves the field of view in OpenCV capture is not verified.
+- **Self-exposure to the detector's labels.** The owner, as developer and only participant, sees
+  the object label during the exploratory Phase 3 runs and learns which distances, grips and
+  orientations work; this cannot be removed and is disclosed with any result.
 - **Phase 2 rests on two exploratory self-test sessions.** On 2026-11-23 the user ran the
   target-selection app live twice (levels 3 and 4) and re-confirmed the refactored camera test.
   The evidence is two single-person exploratory developer self-test sessions, not under a
@@ -791,12 +928,14 @@ perform brain stimulation or any clinical procedure.
    analysis is avoided (Simmons et al., 2011).
 6. **Version the protocol.** This plan and every protocol under `experiments/` are version
    controlled with Git and carry a version number and change history. Each session log records the
-   protocol version and the software commit used (Phase 2 developer self-test files record this
-   plan's version, with `protocol_id` and `protocol_version` null because no protocol exists yet;
+   protocol version and the software commit used (developer self-test files of Phases 2 and 3
+   record this plan's version, with `protocol_id` and `protocol_version` null because no protocol
+   has been frozen yet;
    when tracked changes are present, the stored commit does not fully identify the code, as in the
    two Phase 2 sessions of 2026-11-23, see [Dependent Variables](#dependent-variables)).
 7. **Record deviations.** Any deviation from the protocol (date, description, reason, expected
-   impact) is recorded in a deviation log next to the protocol and reported with the results.
+   impact) is recorded in a deviation log next to the protocol and reported with the results (for
+   the Phase 3 protocol: `experiments/IDEA-000/deviations.md`, no entry yet).
 8. **No simulations presented as experiments.** Synthetic or fake data are used only to test code
    and are always labelled as such.
 9. **Disclose bias.** Developer self-testing, lack of blinding and single-hardware testing are
@@ -863,3 +1002,4 @@ only; no identifiers or page numbers are given here.
 | 0.1.1 | 2026-11-22 | Status update only, no change to the research design: Phase 1 reached verification levels 3 and 4 after the user's live run (live video, visible FPS indicator, Q/ESC exit). No FPS value recorded; no data collected. |
 | 0.1.2 | 2026-11-23 | Phase 2 implementation status: reticle, F-key proxy with refractory filter and local event log IMPLEMENTED at verification level 2 (hardware-free automated tests); levels 3 and 4 not reached; the camera test refactored with the owner's approval is back at level 2 until re-run. Added the operational definitions of the committed selection and of `system_latency_s`, the session file format `focusbci.session.v1`, the agent-access and retention rules, and the Phase 2 limitations. No change to hypotheses, thresholds or the experimental design. No data collected. |
 | 0.1.3 | 2026-11-23 | Status and results update only, no change to hypotheses, thresholds or the experimental design: Phase 2 reached verification levels 3 and 4 and is DONE (confirmed by the user on 2026-11-23), with the items the user did not report listed; the refactored camera test was re-confirmed live by the user. Added the Phase 2 cross-check recorded in `CLAUDE.md` section 13 (Phase 2 completion record, item 3; first F at 18.4 s, not about 10 s), the descriptive values of two exploratory developer self-test sessions (not under a protocol, not participant data, no hypothesis tested) with the commit and plan-version notes, and the open question on the refractory margin. |
+| 0.2.0 | 2026-11-23 | **Plan revision** (not a deviation, by the project owner's ruling O6 (a) of 2026-11-23: approved at the Phase 3 design stop point S1, before any Phase 3 data existed; the two Phase 2 self-test sessions test no Phase 3 hypothesis). Changes: in Evaluation Metrics, the row "Detector quality (Phase 3)" (accuracy on a labelled local evaluation set, which needs stored frames) is replaced by four rows: presented-object selection accuracy with live cued presentation trials (system level; H-T1; Phase 3 or Phase 5 by the owner's ruling at S3), detector accuracy in isolation (not measured in Phase 3, decision O3 (a)), detector inference time (H-T3) and result age (H-T3, decision O4 (a)); the earliest phase of H-T1 becomes "Phase 3 or Phase 5" (decision O3 (a), ruling at S3); H-T1 gains notes (the cued object is held at the fixed reticle; with one object held, `k` is the number of cue categories, not of visible objects; the scoring and exclusion rules are fixed in the Phase 3 protocol at S3); H-T3 gains a result-age criterion with its statistic form (decision O4 (a): a low percentile of the per-frame display-loop rate at or above `F_min` and the `q`-th percentile of the per-frame result age over displayed frames at or below `RA_max`; both must pass); in Dependent Variables the target-identification accuracy row is redefined as presented-object selection accuracy and a result-age row is added; the success criteria add `RA_max` with its percentile `q`, and the rate percentile level and its computation method for `F_min`; the technical thresholds chosen from exploratory runs (Hypothesis section and Stage 2) add `RA_max` with `q` and the percentile level of `F_min`; the pilot rule for Phase 3 exploratory data (decision O5 (a): numeric thresholds only, disclosed); the data-management bullet on stored frames no longer gives detector evaluation as an example. Status: Phase 3 IN PROGRESS (S1 approved; code at verification level 2; model file downloaded and verified; level-3a checks on synthetic input in the agent's shell, a load check before the code was written and the probe of the implemented code; levels 3b and 4 pending), with the Phase 3 session-format additions, a draft Phase 3 protocol (no thresholds) and a deviation log under `experiments/IDEA-000/`. No numeric threshold is set and no Phase 3 data have been collected; sessions from now on record 0.2.0. |
