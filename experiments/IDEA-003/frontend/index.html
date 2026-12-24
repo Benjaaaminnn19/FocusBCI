@@ -6,15 +6,20 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none';" />
   <title>FocusBCI — Explorador de Sesiones (Prototipo Frontend)</title>
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="focus-vision.css" />
 </head>
 <body>
   <div class="app-shell">
     <!-- Barra lateral izquierda -->
     <aside class="sidebar" aria-label="Navegación principal">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true"></span>
-        <span class="brand-name">FocusBCI</span>
-        <span class="brand-badge">UI v2</span>
+      <div class="brand brand-switcher" role="tablist" aria-label="Cambiar entre FocusBCI y Focus Vision">
+        <button class="brand-tab active" data-brand="bci" type="button" role="tab" aria-selected="true">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">FocusBCI</span>
+        </button>
+        <button class="brand-tab" data-brand="vision" type="button" role="tab" aria-selected="false">
+          <span class="brand-name">Focus Vision</span>
+        </button>
       </div>
 
       <label class="search-box sidebar-search" for="sidebar-search-input">
@@ -52,6 +57,13 @@
             <line x1="2.5" y1="12" x2="10" y2="12" />
           </svg>
           <span>Eventos</span>
+        </button>
+        <button class="nav-item" data-view="compare" type="button">
+          <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="2" y="3" width="5" height="10" rx="1" />
+            <rect x="9" y="3" width="5" height="10" rx="1" />
+          </svg>
+          <span>Comparar A/B</span>
         </button>
         <button class="nav-item" data-view="detector" type="button">
           <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
@@ -176,6 +188,64 @@
       <!-- Vista: Explorador principal -->
       <section class="view active" id="view-explorer" aria-label="Explorador de sesión">
         <div class="canvas-stage" id="canvas-stage">
+          <div class="drop-overlay hidden" id="drop-overlay" aria-hidden="true">
+            <div class="drop-box">
+              <div class="drop-title">Suelta tu archivo <code>.jsonl</code> local</div>
+              <div class="drop-sub">Se analiza solo en memoria del navegador · sin red</div>
+            </div>
+          </div>
+          <div class="validation-banner hidden" id="validation-banner" role="status">
+            <span id="validation-text"></span>
+            <button class="icon-btn val-close" id="validation-close-btn" type="button" title="Cerrar aviso">
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><line x1="4" y1="4" x2="12" y2="12" /><line x1="12" y1="4" x2="4" y2="12" /></svg>
+            </button>
+          </div>
+          <svg class="explorer-eye-svg" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <radialGradient id="explorerIrisGlass" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="rgba(4, 10, 18, 0.48)" />
+                <stop offset="34%" stop-color="rgba(4, 10, 18, 0.3)" />
+                <stop offset="56%" stop-color="rgba(79, 209, 197, 0.13)" />
+                <stop offset="82%" stop-color="rgba(96, 178, 255, 0.09)" />
+                <stop offset="100%" stop-color="rgba(79, 209, 197, 0)" />
+              </radialGradient>
+              <clipPath id="exp-clip-left">
+                <path d="M 110 360 Q 300 170 490 360 Q 300 550 110 360 Z" />
+              </clipPath>
+              <clipPath id="exp-clip-right">
+                <path d="M 710 360 Q 900 170 1090 360 Q 900 550 710 360 Z" />
+              </clipPath>
+            </defs>
+            <g class="ocular-eye explorer-eye">
+              <!-- Ojo izquierdo (separado y recortado dentro del párpado) -->
+              <path class="eye-lid" d="M 110 360 Q 300 170 490 360 Q 300 550 110 360 Z" />
+              <path class="eye-lid-inner" d="M 136 360 Q 300 198 464 360 Q 300 522 136 360 Z" />
+              <g clip-path="url(#exp-clip-left)">
+                <g id="explorer-iris-left" class="iris-track explorer-iris-track">
+                  <circle class="eye-iris-fill" cx="300" cy="360" r="82" fill="url(#explorerIrisGlass)" />
+                  <circle class="eye-iris-ring" cx="300" cy="360" r="82" />
+                  <circle class="eye-iris-ring-soft" cx="300" cy="360" r="64" />
+                  <circle class="eye-pupil" cx="300" cy="360" r="34" />
+                  <path class="eye-glint" d="M 260 320 A 56 56 0 0 1 322 304" />
+                  <circle class="eye-glint-dot" cx="274" cy="332" r="4.5" />
+                </g>
+              </g>
+
+              <!-- Ojo derecho (separado y recortado dentro del párpado) -->
+              <path class="eye-lid" d="M 710 360 Q 900 170 1090 360 Q 900 550 710 360 Z" />
+              <path class="eye-lid-inner" d="M 736 360 Q 900 198 1064 360 Q 900 522 736 360 Z" />
+              <g clip-path="url(#exp-clip-right)">
+                <g id="explorer-iris-right" class="iris-track explorer-iris-track">
+                  <circle class="eye-iris-fill" cx="900" cy="360" r="82" fill="url(#explorerIrisGlass)" />
+                  <circle class="eye-iris-ring" cx="900" cy="360" r="82" />
+                  <circle class="eye-iris-ring-soft" cx="900" cy="360" r="64" />
+                  <circle class="eye-pupil" cx="900" cy="360" r="34" />
+                  <path class="eye-glint" d="M 860 320 A 56 56 0 0 1 922 304" />
+                  <circle class="eye-glint-dot" cx="874" cy="332" r="4.5" />
+                </g>
+              </g>
+            </g>
+          </svg>
           <canvas id="orbital-canvas" aria-label="Mapa interactivo de eventos de sesión"></canvas>
 
           <div class="canvas-overlay-tl">
@@ -233,9 +303,50 @@
                   <stop offset="90%" stop-color="rgba(120, 196, 255, 0.08)" />
                   <stop offset="100%" stop-color="rgba(4, 8, 14, 0.72)" />
                 </radialGradient>
+                <radialGradient id="irisGlass" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="rgba(4, 10, 18, 0.55)" />
+                  <stop offset="32%" stop-color="rgba(4, 10, 18, 0.35)" />
+                  <stop offset="52%" stop-color="rgba(79, 209, 197, 0.15)" />
+                  <stop offset="80%" stop-color="rgba(96, 178, 255, 0.11)" />
+                  <stop offset="100%" stop-color="rgba(79, 209, 197, 0)" />
+                </radialGradient>
+                <clipPath id="hud-clip-left">
+                  <path d="M 110 360 Q 300 170 490 360 Q 300 550 110 360 Z" />
+                </clipPath>
+                <clipPath id="hud-clip-right">
+                  <path d="M 710 360 Q 900 170 1090 360 Q 900 550 710 360 Z" />
+                </clipPath>
               </defs>
               <!-- Halo óptico sutil -->
               <ellipse cx="600" cy="360" rx="560" ry="340" fill="url(#ocularGlow)" />
+
+              <!-- Par de ojos transparentes separados (silueta óptica binocular detrás del HUD) -->
+              <g class="ocular-eye">
+                <!-- Ojo izquierdo -->
+                <path class="eye-lid" d="M 110 360 Q 300 170 490 360 Q 300 550 110 360 Z" />
+                <path class="eye-lid-inner" d="M 136 360 Q 300 198 464 360 Q 300 522 136 360 Z" />
+                <g clip-path="url(#hud-clip-left)">
+                  <circle class="eye-iris-fill" cx="300" cy="360" r="82" fill="url(#irisGlass)" />
+                  <circle class="eye-iris-ring hud-iris-ring" cx="300" cy="360" r="82" />
+                  <circle class="eye-iris-ring-soft" cx="300" cy="360" r="64" />
+                  <circle class="eye-pupil" cx="300" cy="360" r="34" />
+                  <path class="eye-glint" d="M 260 320 A 56 56 0 0 1 322 304" />
+                  <circle class="eye-glint-dot" cx="274" cy="332" r="4.5" />
+                </g>
+
+                <!-- Ojo derecho -->
+                <path class="eye-lid" d="M 710 360 Q 900 170 1090 360 Q 900 550 710 360 Z" />
+                <path class="eye-lid-inner" d="M 736 360 Q 900 198 1064 360 Q 900 522 736 360 Z" />
+                <g clip-path="url(#hud-clip-right)">
+                  <circle class="eye-iris-fill" cx="900" cy="360" r="82" fill="url(#irisGlass)" />
+                  <circle class="eye-iris-ring hud-iris-ring" cx="900" cy="360" r="82" />
+                  <circle class="eye-iris-ring-soft" cx="900" cy="360" r="64" />
+                  <circle class="eye-pupil" cx="900" cy="360" r="34" />
+                  <path class="eye-glint" d="M 860 320 A 56 56 0 0 1 922 304" />
+                  <circle class="eye-glint-dot" cx="874" cy="332" r="4.5" />
+                </g>
+              </g>
+
               <!-- Arcos semi-circulares laterales (borde del lente en el ojo) -->
               <path class="ocular-rim" d="M 155 78 A 540 540 0 0 0 155 642" />
               <path class="ocular-rim" d="M 1045 78 A 540 540 0 0 1 1045 642" />
@@ -349,6 +460,10 @@
                 <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6"/><polyline points="11.5 1.8 11.5 4.4 8.9 4.4"/></svg>
                 <span>Reiniciar</span>
               </button>
+              <button class="ar-dock-btn" id="hud-fullscreen-btn" type="button" aria-pressed="false" title="Alternar pantalla completa (Esc para salir)">
+                <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>
+                <span id="hud-fs-label">Expandir</span>
+              </button>
             </div>
 
             <div class="ar-mode-arc">
@@ -419,6 +534,31 @@
         </div>
       </section>
 
+      <!-- Vista: Comparador A/B local -->
+      <section class="view" id="view-compare" aria-label="Comparador de sesiones A/B">
+        <div class="panel-pad">
+          <div class="section-head">
+            <h2>Comparador de sesiones A/B</h2>
+            <span class="badge badge-cyan">Solo en memoria · local</span>
+          </div>
+          <div class="compare-toolbar">
+            <label class="file-btn compare-file-btn" for="compare-input">
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M8 2.5v7.5M5 5.5 8 2.5l3 3M2.5 11.5v1.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-1.5" />
+              </svg>
+              <span>Cargar Sesión B (.jsonl)</span>
+            </label>
+            <input id="compare-input" type="file" accept=".jsonl,.json,application/json,text/plain" hidden />
+            <button class="speed-btn hidden" id="compare-clear-btn" type="button">Quitar Sesión B</button>
+            <span class="mono-dim" id="compare-validation-note">Sesión A es la sesión activa en el Explorador.</span>
+          </div>
+          <div id="compare-container"></div>
+        </div>
+      </section>
+
+      <!-- Vista: Focus Vision (modular · deep navy · 7 pantallas) -->
+      <section class="view" id="view-focus-vision" aria-label="Focus Vision"></section>
+
       <!-- Vista: Privacidad -->
       <section class="view" id="view-privacy" aria-label="Privacidad e integridad">
         <div class="panel-pad">
@@ -482,5 +622,6 @@
   </div>
 
   <script src="app.js"></script>
+  <script src="focus-vision.js"></script>
 </body>
 </html>

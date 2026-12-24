@@ -126,20 +126,34 @@
   }
 
   function parseLocalJsonl(text, fileName) {
-    const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+    const rawLines = text.split(/\r?\n/);
+    const lines = rawLines.filter((l) => l.trim().length > 0);
     const events = [];
     let frames = 0, accepted = 0, rejected = 0, detections = 0;
     let durationS = 0, firstPoll = null, lastPoll = null;
     let width = null, height = null, refractoryMs = null;
     let lastAcceptedId = null;
+    let validLines = 0, invalidLines = 0, unknownTypes = 0;
+    let hasSessionStart = false, schemaMatch = false;
+    const knownTypes = new Set(["session_start", "session_end", "frame", "focus_key", "selection_commit", "detection", "error"]);
     const latencies = [];
 
     for (let i = 0; i < lines.length; i++) {
       let rec;
-      try { rec = JSON.parse(lines[i]); } catch (_e) { continue; }
+      try {
+        rec = JSON.parse(lines[i]);
+        if (!rec || typeof rec !== "object" || Array.isArray(rec)) throw new Error("not-object");
+      } catch (_e) {
+        invalidLines++;
+        continue;
+      }
+      validLines++;
+      if (rec.schema === "focusbci.session.v1") schemaMatch = true;
+      if (rec.type && !knownTypes.has(rec.type)) unknownTypes++;
       if (typeof rec.t_s === "number" && rec.t_s > durationS) durationS = rec.t_s;
 
       if (rec.type === "session_start") {
+        hasSessionStart = true;
         if (rec.camera?.width && rec.camera?.height) { width = rec.camera.width; height = rec.camera.height; }
         if (typeof rec.config?.refractory_ms === "number") refractoryMs = rec.config.refractory_ms;
       } else if (rec.type === "frame") {
@@ -216,6 +230,14 @@
         resolution: width && height ? `${width}×${height}` : "n/d",
         refractory_ms: refractoryMs !== null ? refractoryMs : "n/d",
       },
+      validation: {
+        totalLines: lines.length,
+        validLines,
+        invalidLines,
+        unknownTypes,
+        hasSessionStart,
+        schemaMatch,
+      },
       waiting: [
         ["Cámara real Fase 3 (niveles 3b / 4)", "Confirmar etiquetas y FPS en Terminal.app"],
         ["Fase 4 (Focus mode) no iniciada", "Métricas tentativas"],
@@ -256,6 +278,7 @@
 
   const state = {
     session: buildDemoSession(),
+    compareSession: null,
     view: "explorer",
     vizMode: "orbital", // "orbital" | "river" | "radar"
     filters: { frame: true, accepted: true, rejected: true, detection: true },
@@ -725,15 +748,51 @@
       const rh = (rej[i] / maxVal) * (h - 14);
       const ah = (acc[i] / maxVal) * (h - 14);
       if (rh > 0) {
-        sparkCtx.fillStyle = hexToRgba(COLORS.coral, 0.72);
+        sparkCtx.fillStyle = hexToRgba(COLORS.rejected, 0.72);
         sparkCtx.fillRect(x + 1, h - 6 - rh, Math.max(2, bw - 2), rh);
       }
       if (ah > 0) {
-        sparkCtx.fillStyle = COLORS.amber;
+        sparkCtx.fillStyle = COLORS.accepted;
         sparkCtx.fillRect(x + 1, h - 6 - rh - ah, Math.max(2, bw - 2), ah);
       }
     }
+
+    // Cursor temporal (playhead) sincronizado con el scrubber
+    const px = 8 + Math.max(0, Math.min(1, state.playhead)) * (w - 16);
+    sparkCtx.save();
+    sparkCtx.strokeStyle = "rgba(245, 166, 35, 0.9)";
+    sparkCtx.lineWidth = 1.5;
+    sparkCtx.beginPath();
+    sparkCtx.moveTo(px, 4);
+    sparkCtx.lineTo(px, h - 4);
+    sparkCtx.stroke();
+    sparkCtx.fillStyle = COLORS.accepted;
+    sparkCtx.beginPath();
+    sparkCtx.arc(px, 6, 2.5, 0, Math.PI * 2);
+    sparkCtx.fill();
+    sparkCtx.restore();
   }
+
+  function scrubFromSparkline(clientX) {
+    const rect = sparkCanvas.getBoundingClientRect();
+    const inner = Math.max(1, rect.width - 16);
+    const frac = Math.max(0, Math.min(1, (clientX - rect.left - 8) / inner));
+    state.playing = false;
+    setPlayIcon();
+    state.playhead = frac;
+    scrubRange.value = String(Math.round(frac * 1000));
+    scrubCurrent.textContent = fmtSecDec(frac * state.session.duration_s);
+    drawSparkline();
+  }
+  let sparkDragging = false;
+  sparkCanvas.addEventListener("pointerdown", (e) => {
+    sparkDragging = true;
+    scrubFromSparkline(e.clientX);
+  });
+  window.addEventListener("pointermove", (e) => {
+    if (sparkDragging) scrubFromSparkline(e.clientX);
+  });
+  window.addEventListener("pointerup", () => { sparkDragging = false; });
 
   function renderTimeline() {
     const buckets = computeBuckets(state.session);
@@ -894,6 +953,37 @@
     if (hudBarFill) hudBarFill.style.width = `${total > 0 ? Math.round((state.hud.accepted / total) * 100) : 0}%`;
   }
 
+  const hudIrisRings = document.querySelectorAll(".hud-iris-ring");
+  const explorerIrisGroups = document.querySelectorAll(".explorer-iris-track");
+  const appShell = document.querySelector(".app-shell");
+  const hudFsBtn = document.getElementById("hud-fullscreen-btn");
+  const hudFsLabel = document.getElementById("hud-fs-label");
+
+  function setHudFullscreen(on) {
+    if (!appShell) return;
+    appShell.classList.toggle("hud-fullscreen", on);
+    if (hudFsBtn) hudFsBtn.setAttribute("aria-pressed", String(on));
+    if (hudFsLabel) hudFsLabel.textContent = on ? "Salir" : "Expandir";
+    resizeCanvas();
+  }
+
+  if (hudFsBtn) {
+    hudFsBtn.addEventListener("click", () => {
+      const next = !appShell?.classList.contains("hud-fullscreen");
+      setHudFullscreen(next);
+    });
+  }
+
+  function pulseHudIris(cls) {
+    if (!hudIrisRings.length) return;
+    hudIrisRings.forEach((ring) => {
+      ring.classList.remove("pulse-acc", "pulse-rej");
+      void ring.offsetWidth;
+      ring.classList.add(cls);
+      setTimeout(() => ring.classList.remove(cls), 360);
+    });
+  }
+
   function triggerHudF() {
     const now = performance.now();
     const diff = now - state.hud.lastFTime;
@@ -901,14 +991,16 @@
     if (diff < state.hud.refractoryMs) {
       state.hud.rejected++;
       hudRefStatus.textContent = "Rechazada";
-      hudRefStatus.style.color = COLORS.coral;
+      hudRefStatus.style.color = COLORS.rejected;
       hudRefStatus.classList.remove("hud-state-ready");
+      pulseHudIris("pulse-rej");
     } else {
       state.hud.accepted++;
       hudRefStatus.textContent = "Aceptada";
-      hudRefStatus.style.color = COLORS.amber;
+      hudRefStatus.style.color = COLORS.accepted;
       hudRefStatus.classList.remove("hud-state-ready");
       hudReticle.classList.add("pulse");
+      pulseHudIris("pulse-acc");
       setTimeout(() => hudReticle.classList.remove("pulse"), 400);
     }
     updateHudCounts();
@@ -995,15 +1087,39 @@
     state.zoom = Math.max(0.65, Math.min(1.85, state.zoom - e.deltaY * 0.0008));
   }, { passive: false });
 
-  // Navegación
+  // Navegación principal + selector superior FocusBCI / Focus Vision
+  let lastBciView = "explorer";
+  const brandTabs = document.querySelectorAll(".brand-tab");
+
+  function setActiveView(target) {
+    state.view = target;
+    const isVision = target === "focus-vision";
+    if (!isVision) lastBciView = target;
+
+    brandTabs.forEach((tab) => {
+      const active = tab.dataset.brand === (isVision ? "vision" : "bci");
+      tab.classList.toggle("active", active);
+      tab.setAttribute("aria-selected", String(active));
+    });
+    document.querySelectorAll("#nav-list .nav-item").forEach((b) => {
+      b.classList.toggle("active", !isVision && b.dataset.view === target);
+    });
+    document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${target}`));
+    if (target === "explorer") resizeCanvas();
+    if (target === "events") renderEventsList();
+    if (target === "compare") renderCompareView();
+    if (isVision && window.FocusVision_onShow) window.FocusVision_onShow();
+  }
+
+  brandTabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      setActiveView(tab.dataset.brand === "vision" ? "focus-vision" : lastBciView);
+    });
+  });
+
   document.querySelectorAll("#nav-list .nav-item").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const target = btn.dataset.view;
-      state.view = target;
-      document.querySelectorAll("#nav-list .nav-item").forEach((b) => b.classList.toggle("active", b === btn));
-      document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${target}`));
-      if (target === "explorer") resizeCanvas();
-      if (target === "events") renderEventsList();
+      setActiveView(btn.dataset.view);
     });
   });
 
@@ -1061,6 +1177,7 @@
     setPlayIcon();
     state.playhead = Number(e.target.value) / 1000;
     scrubCurrent.textContent = fmtSecDec(state.playhead * state.session.duration_s);
+    drawSparkline();
   });
   const speeds = [0.5, 1, 2, 4];
   speedBtn.addEventListener("click", () => {
@@ -1085,20 +1202,181 @@
     state.selectedNodeId = null; renderSelectedNode(); renderEventsList();
   });
 
-  document.getElementById("jsonl-input").addEventListener("change", (e) => {
-    const file = e.target.files?.[0];
+  const valBanner = document.getElementById("validation-banner");
+  const valText = document.getElementById("validation-text");
+  const valCloseBtn = document.getElementById("validation-close-btn");
+  const dropOverlay = document.getElementById("drop-overlay");
+  const compareContainer = document.getElementById("compare-container");
+  const compareClearBtn = document.getElementById("compare-clear-btn");
+  const compareNote = document.getElementById("compare-validation-note");
+
+  if (valCloseBtn && valBanner) {
+    valCloseBtn.addEventListener("click", () => valBanner.classList.add("hidden"));
+  }
+
+  function showValidationBanner(fileName, v) {
+    if (!valBanner || !valText || !v) return;
+    const warn = v.invalidLines > 0 || !v.hasSessionStart || !v.schemaMatch;
+    valBanner.classList.toggle("warn", warn);
+    const parts = [
+      `${fileName}: ${v.validLines}/${v.totalLines} líneas válidas`,
+    ];
+    if (v.invalidLines > 0) parts.push(`${v.invalidLines} descartadas`);
+    if (v.unknownTypes > 0) parts.push(`${v.unknownTypes} tipos desconocidos`);
+    parts.push(v.schemaMatch ? "esquema v1 OK" : "sin etiqueta focusbci.session.v1");
+    valText.textContent = parts.join(" · ");
+    valBanner.classList.remove("hidden");
+  }
+
+  function fmtDelta(a, b, unit, invertGood) {
+    if (typeof a !== "number" || typeof b !== "number" || Number.isNaN(a) || Number.isNaN(b)) {
+      return { text: "—", cls: "" };
+    }
+    const diff = b - a;
+    if (Math.abs(diff) < 0.0005) return { text: `0 ${unit}`.trim(), cls: "" };
+    const sign = diff > 0 ? "+" : "";
+    const txt = `${sign}${Number.isInteger(diff) ? diff : diff.toFixed(2)} ${unit}`.trim();
+    const good = invertGood ? diff < 0 : diff > 0;
+    return { text: txt, cls: good ? "pos" : "neg" };
+  }
+
+  function renderCompareView() {
+    if (!compareContainer) return;
+    const a = state.session;
+    const b = state.compareSession;
+    if (compareClearBtn) compareClearBtn.classList.toggle("hidden", !b);
+
+    if (!b) {
+      if (compareNote) compareNote.textContent = `Sesión A activa: ${a.title}.`;
+      compareContainer.innerHTML = `<div class="compare-empty">Carga una segunda sesión local (<code>.jsonl</code>) para comparar duración, tasa del loop, latencia mediana y eventos F frente a <strong>${a.title}</strong>. Todo permanece solo en memoria del navegador.</div>`;
+      return;
+    }
+
+    if (compareNote) compareNote.textContent = `Comparando ${a.title} vs. ${b.title} (solo en memoria).`;
+
+    const pct = (s) => {
+      const tot = s.counts.accepted + s.counts.rejected;
+      return tot > 0 ? (s.counts.accepted / tot) * 100 : null;
+    };
+    const rows = [
+      ["Duración (s)", a.duration_s.toFixed(2), b.duration_s.toFixed(2), fmtDelta(a.duration_s, b.duration_s, "s", false)],
+      ["Tasa del loop", `${a.timing.loop_fps} fps`, `${b.timing.loop_fps} fps`, fmtDelta(a.timing.loop_fps, b.timing.loop_fps, "fps", false)],
+      ["Latencia mediana", a.timing.latency_median_ms !== null ? `${a.timing.latency_median_ms} ms` : "n/d", b.timing.latency_median_ms !== null ? `${b.timing.latency_median_ms} ms` : "n/d", fmtDelta(a.timing.latency_median_ms, b.timing.latency_median_ms, "ms", true)],
+      ["Frames totales", a.counts.frames, b.counts.frames, fmtDelta(a.counts.frames, b.counts.frames, "", false)],
+      ["F aceptadas", a.counts.accepted, b.counts.accepted, fmtDelta(a.counts.accepted, b.counts.accepted, "", false)],
+      ["F rechazadas (<500 ms)", a.counts.rejected, b.counts.rejected, fmtDelta(a.counts.rejected, b.counts.rejected, "", true)],
+      ["% aceptación F", pct(a) !== null ? `${pct(a).toFixed(1)}%` : "n/d", pct(b) !== null ? `${pct(b).toFixed(1)}%` : "n/d", fmtDelta(pct(a), pct(b), "pp", false)],
+      ["Detecciones", a.counts.detections, b.counts.detections, fmtDelta(a.counts.detections, b.counts.detections, "", false)],
+      ["Resolución", a.timing.resolution, b.timing.resolution, { text: a.timing.resolution === b.timing.resolution ? "igual" : "distinta", cls: "" }],
+      ["Refractario", `${a.timing.refractory_ms} ms`, `${b.timing.refractory_ms} ms`, { text: String(a.timing.refractory_ms) === String(b.timing.refractory_ms) ? "igual" : "distinto", cls: "" }],
+    ];
+
+    const vLine = (s) => s.validation
+      ? `${s.validation.validLines}/${s.validation.totalLines} líneas válidas${s.validation.invalidLines ? ` · ${s.validation.invalidLines} desc.` : ""}`
+      : "Agregados documentados (demo)";
+
+    compareContainer.innerHTML = `
+      <div class="compare-grid">
+        <div class="compare-card">
+          <div class="compare-card-title">Sesión A · ${a.title}</div>
+          <div class="compare-card-sub">${vLine(a)}</div>
+        </div>
+        <div class="compare-card">
+          <div class="compare-card-title">Sesión B · ${b.title}</div>
+          <div class="compare-card-sub">${vLine(b)}</div>
+        </div>
+      </div>
+      <div class="compare-rows">
+        <div class="compare-row head">
+          <span>Métrica</span>
+          <span>Sesión A</span>
+          <span>Sesión B</span>
+          <span>Delta (B − A)</span>
+        </div>
+        ${rows.map(([label, va, vb, d]) => `
+          <div class="compare-row">
+            <span>${label}</span>
+            <span class="compare-val">${va}</span>
+            <span class="compare-val">${vb}</span>
+            <span><span class="delta-chip ${d.cls}">${d.text}</span></span>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+
+  function handleLocalFile(file, target) {
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => loadSession(parseLocalJsonl(String(reader.result || ""), file.name));
+    reader.onload = () => {
+      const parsed = parseLocalJsonl(String(reader.result || ""), file.name);
+      if (target === "compare") {
+        state.compareSession = parsed;
+        renderCompareView();
+      } else {
+        loadSession(parsed);
+        showValidationBanner(file.name, parsed.validation);
+        renderCompareView();
+      }
+    };
     reader.readAsText(file);
+  }
+
+  document.getElementById("jsonl-input").addEventListener("change", (e) => {
+    handleLocalFile(e.target.files?.[0], "main");
+    e.target.value = "";
   });
+
+  const compareInput = document.getElementById("compare-input");
+  if (compareInput) {
+    compareInput.addEventListener("change", (e) => {
+      handleLocalFile(e.target.files?.[0], "compare");
+      e.target.value = "";
+    });
+  }
+  if (compareClearBtn) {
+    compareClearBtn.addEventListener("click", () => {
+      state.compareSession = null;
+      renderCompareView();
+    });
+  }
+
+  // Drag & drop de archivos .jsonl locales sobre Explorador
+  let dragDepth = 0;
+  const workspaceEl = document.querySelector(".workspace");
+  if (workspaceEl && dropOverlay) {
+    workspaceEl.addEventListener("dragenter", (e) => {
+      e.preventDefault();
+      dragDepth++;
+      if (state.view === "explorer") dropOverlay.classList.remove("hidden");
+    });
+    workspaceEl.addEventListener("dragover", (e) => {
+      e.preventDefault();
+    });
+    workspaceEl.addEventListener("dragleave", () => {
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) dropOverlay.classList.add("hidden");
+    });
+    workspaceEl.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dragDepth = 0;
+      dropOverlay.classList.add("hidden");
+      const file = e.dataTransfer?.files?.[0];
+      if (!file) return;
+      handleLocalFile(file, state.view === "compare" ? "compare" : "main");
+    });
+  }
+  renderCompareView();
 
   window.addEventListener("keydown", (e) => {
     const inInput = ["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName);
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
       e.preventDefault(); sideSearch.focus(); return;
     }
-    if (e.key === "Escape") { state.selectedNodeId = null; renderSelectedNode(); renderEventsList(); return; }
+    if (e.key === "Escape") {
+      if (appShell?.classList.contains("hud-fullscreen")) { setHudFullscreen(false); return; }
+      state.selectedNodeId = null; renderSelectedNode(); renderEventsList(); return;
+    }
     if (inInput) return;
     if (state.view === "hud" && e.key.toLowerCase() === "f") { triggerHudF(); return; }
     if (e.code === "Space") {
@@ -1120,12 +1398,25 @@
       if (state.playhead >= 1) { state.playhead = 1; state.playing = false; setPlayIcon(); }
       scrubRange.value = String(Math.round(state.playhead * 1000));
       scrubCurrent.textContent = fmtSecDec(state.playhead * state.session.duration_s);
+      drawSparkline();
     }
 
     if (state.autoRotate && !state.isDragging && state.view === "explorer" && state.vizMode === "orbital") {
       state.yaw += dt * 0.14;
     }
-    if (state.view === "explorer") drawMain();
+    if (state.view === "explorer") {
+      drawMain();
+      if (explorerIrisGroups.length) {
+        if (state.vizMode === "orbital") {
+          const ox = Math.sin(state.yaw) * 14;
+          const oy = Math.max(-8, Math.min(8, (state.pitch - 0.52) * 10));
+          const tf = `translate(${ox.toFixed(1)}px, ${oy.toFixed(1)}px)`;
+          explorerIrisGroups.forEach((g) => { g.style.transform = tf; });
+        } else {
+          explorerIrisGroups.forEach((g) => { g.style.transform = "translate(0px, 0px)"; });
+        }
+      }
+    }
 
     // Arco refractario en vivo dentro del simulador HUD
     if (state.view === "hud") {
